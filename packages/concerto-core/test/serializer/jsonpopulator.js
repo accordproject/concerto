@@ -287,6 +287,14 @@ describe('JSONPopulator', () => {
             value.should.equal(32768);
         });
 
+        it('should reject longs outside the safe integer range', () => {
+            let field = sinon.createStubInstance(Field);
+            field.getType.returns('Long');
+            (() => {
+                jsonPopulator.convertToObject(field, JSON.parse('9007199254740993'), {});
+            }).should.throw(ValidationException, /Expected value at path `\$` to be of type `Long`/);
+        });
+
         it('should not convert to longs from numbers that are not integers', () => {
             let field = sinon.createStubInstance(Field);
             field.getType.returns('Long');

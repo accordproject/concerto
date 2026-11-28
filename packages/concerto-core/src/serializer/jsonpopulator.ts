@@ -396,8 +396,7 @@ class JSONPopulator {
             }
         }
             break;
-        case 'Integer':
-        case 'Long': {
+        case 'Integer': {
             const num = json;
             if (typeof num === 'number') {
                 if (Math.trunc(num) !== num) {
@@ -405,6 +404,15 @@ class JSONPopulator {
                 } else {
                     result = num;
                 }
+            } else {
+                throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\``);
+            }
+        }
+            break;
+        case 'Long': {
+            const num = json;
+            if (typeof num === 'number' && Number.isSafeInteger(num)) {
+                result = num;
             } else {
                 throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\``);
             }
