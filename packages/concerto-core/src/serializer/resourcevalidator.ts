@@ -163,8 +163,12 @@ class ResourceValidator {
                 throw new Error(`Model violation in ${mapDeclaration.getFullyQualifiedName()}. Expected Type of Boolean but found ${typeof value} instead, for value '${value}'.`);
             }
             break;
-        case 'Integer':
         case 'Long':
+            if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+                throw new Error(`Model violation in ${mapDeclaration.getFullyQualifiedName()}. Expected Type of ${typeName} but found '${value}' instead.`);
+            }
+            break;
+        case 'Integer':
             if (typeof value !== 'number' || !isFinite(value) || !Number.isInteger(value)) {
                 throw new Error(`Model violation in ${mapDeclaration.getFullyQualifiedName()}. Expected Type of ${typeName} but found '${value}' instead.`);
             }
@@ -420,7 +424,6 @@ class ResourceValidator {
                     invalid = true;
                 }
                 break;
-            case 'Long':
             case 'Integer':
             case 'Double': {
                 if(dataType !== 'number') {
@@ -430,6 +433,11 @@ class ResourceValidator {
                     invalid = true;
                 }
             }
+                break;
+            case 'Long':
+                if (dataType !== 'number' || !Number.isSafeInteger(obj)) {
+                    invalid = true;
+                }
                 break;
             case 'Boolean':
                 if(dataType !== 'boolean') {
