@@ -337,7 +337,26 @@ concept Person {
             }).to.throw(IllegalModelException, /Decorator Hide references a type String which cannot be assigned/);
         });
 
-        it('should throw IllegalModelException when decorator has scalar or map type reference for concept parameter', () => {
+        it('should throw IllegalModelException when decorator has scalar type reference for concept parameter', () => {
+            validatedModelManager.addCTOModel(`namespace test@1.0.0
+import concerto.decorator@1.0.0.Decorator
+
+scalar Email extends String
+
+concept Hide extends Decorator {
+    o Concept concept
+}
+
+concept Person {
+   @Hide(Email)
+   o String ssn
+}`, 'test.cto', true);
+            expect(() => {
+                validatedModelManager.validateModelFiles();
+            }).to.throw(IllegalModelException, /Decorator Hide references a type Email which cannot be assigned/);
+        });
+
+        it('should throw IllegalModelException when decorator has map type reference for concept parameter', () => {
             const mm = new ModelManager({
                 enableMapType: true,
                 decoratorValidation: {
@@ -348,7 +367,6 @@ concept Person {
             mm.addCTOModel(`namespace test@1.0.0
 import concerto.decorator@1.0.0.Decorator
 
-scalar Email extends String
 map Metadata {
     o String
     o String
@@ -359,14 +377,12 @@ concept Hide extends Decorator {
 }
 
 concept Person {
-   @Hide(Email)
-   o String ssn
    @Hide(Metadata)
    o String name
 }`, 'test.cto', true);
             expect(() => {
                 mm.validateModelFiles();
-            }).to.throw(IllegalModelException, /Decorator Hide references a type Email which cannot be assigned/);
+            }).to.throw(IllegalModelException, /Decorator Hide references a type Metadata which cannot be assigned/);
         });
 
         it('should not throw when decorator has matching scalar type reference', () => {
