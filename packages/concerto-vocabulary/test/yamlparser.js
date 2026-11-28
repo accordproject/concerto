@@ -416,6 +416,20 @@ describe('validateVocabularyYaml', () => {
 
     describe('property entries', () => {
 
+        it('reports an error when a property entry has a non-scalar key', () => {
+            const yaml = [
+                'locale: en',
+                'namespace: org.test@1.0.0',
+                'declarations:',
+                '  - Thing: Thing',
+                '    properties:',
+                '      - ? [a, b]',
+                '        : weird'
+            ].join('\n');
+            const { errors } = validateVocabularyYaml(yaml);
+            errors.some(e => e.path === 'declarations[0].properties[0].key').should.be.true;
+        });
+
         it('reports an error when a property entry is a scalar', () => {
             const yaml = loadFixture(INVALID, 'property_entry_scalar.voc');
             const { errors } = validateVocabularyYaml(yaml);
