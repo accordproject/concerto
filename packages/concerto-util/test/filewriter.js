@@ -135,6 +135,7 @@ describe('FileWriter', function () {
             let pathResolveStub = sandbox.stub(path, 'resolve');
             pathResolveStub.returns('resolvedpath');
 
+            sandbox.stub(path, 'relative').returns('filename');
             let pathdirnameStub = sandbox.stub(path, 'dirname');
             pathdirnameStub.returns();
 
@@ -173,6 +174,7 @@ describe('FileWriter', function () {
             let pathResolveStub = sandbox.stub(path, 'resolve');
             pathResolveStub.returns('resolvedpath');
 
+            sandbox.stub(path, 'relative').returns('filename');
             let pathdirnameStub = sandbox.stub(path, 'dirname');
             pathdirnameStub.returns();
 
@@ -208,6 +210,26 @@ describe('FileWriter', function () {
             sinon.assert.calledOnce(superClearBuffer);
 
 
+        });
+
+        it('should reject paths outside the output directory', function () {
+            sandbox.stub(fs, 'mkdirSync');
+            const writeStub = sandbox.stub(fs, 'writeFileSync');
+            const fileWriter = new FileWriter('outputDir');
+            fileWriter.openRelativeFile('..', 'outside.txt');
+
+            (() => fileWriter.closeFile()).should.throw(/outside output directory/);
+            sinon.assert.notCalled(writeStub);
+        });
+
+        it('should reject absolute paths outside the output directory', function () {
+            sandbox.stub(fs, 'mkdirSync');
+            const writeStub = sandbox.stub(fs, 'writeFileSync');
+            const fileWriter = new FileWriter('outputDir');
+            fileWriter.openFile(path.resolve('outside.txt'));
+
+            (() => fileWriter.closeFile()).should.throw(/outside output directory/);
+            sinon.assert.notCalled(writeStub);
         });
     });
 });
