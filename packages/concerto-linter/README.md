@@ -1,6 +1,6 @@
 # concerto linter
 
-The linter provide the lintModel function which provides a robust and efficient solution for linting Concerto models using Spectral. It ensures your models adhere to predefined or custom rulesets, promoting consistency, quality, and maintainability in your codebase.
+The linter provides the `lintModel` function, a robust and efficient solution for linting Concerto models using Spectral. It ensures your models adhere to predefined or custom rulesets, promoting consistency, quality, and maintainability in your codebase.
 
 ## Table of contents
 - [concerto linter](#concerto-linter)
@@ -172,18 +172,18 @@ interface ILintResult {
 
 }
 ```
-Example Output :
+Example output:
 
 ```json
 [
   {
     "code": "camel-case-properties",
-    "message": "Property 'FirstVal' should be camelCase (e.g. 'myProperty').",
-    "severity": "warning",
-    "path": ["declarations", 3],
-    "namespace": "org.example.model",
-    "source": "concerto-lintr"
+    "message": "Property 'ProductId' should be camelCase (e.g. 'myProperty')",
+    "severity": "error",
+    "path": ["models", "0", "declarations", "0", "properties", "0", "name"],
+    "namespace": "org.example.model"
   }
+]
 ```
 
 ### Namespace Filtering
