@@ -27,7 +27,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/accordproject/concerto.git",
-    "directory": "packages/concerto-cto"
+    "directory": "packages/concerto-vocabulary"
   },
   "keywords": [
     "blockchain",
