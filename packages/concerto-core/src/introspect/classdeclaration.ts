@@ -184,6 +184,14 @@ class ClassDeclaration extends Declaration {
             throw new IllegalModelException('Could not find super type ' + this.superType, this.modelFile, this.ast.location);
         }
 
+        // ModelFile.getType returns the type name (a string) for primitive types and a
+        // ScalarDeclaration for scalars. Neither is a class declaration, so reject them
+        // before calling declarationKind(), which they do not implement.
+        if (typeof classDecl === 'string' || classDecl.isScalarDeclaration()) {
+            const superTypeKind = typeof classDecl === 'string' ? 'primitive type' : 'scalar';
+            throw new IllegalModelException(`${this.declarationKind()} (${this.getName()}) cannot extend ${superTypeKind} ${this.superType}`, this.modelFile, this.ast.location);
+        }
+
         // if super type is not a concept, then check that this type and the super type
         // are of the same type. E.g. an asset cannot extend a participant
         if (classDecl.declarationKind() !== 'ConceptDeclaration' && this.declarationKind() !== classDecl.declarationKind()) {
