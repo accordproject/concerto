@@ -101,6 +101,11 @@ class FileWriter extends Writer {
         }
         filePath = path.resolve(filePath, this.fileName);
 
+        const relativePath = path.relative(this.outputDirectory, filePath);
+        if (relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+            throw new Error(`File path resolves outside output directory: ${filePath}`);
+        }
+
         //console.log('Writing to ' + filePath );
         fs.mkdirSync(path.dirname(filePath), {recursive:true});
         fs.writeFileSync(filePath, this.getBuffer());
