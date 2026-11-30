@@ -14,7 +14,7 @@ After reading this guide, move on to reading the [coding-guidelines](./coding-gu
 
 ## Setup Scripts
 
-The requirements for developing Concerto are the same as developing an application using Concerto. Follow these [instructions](./prerequisites.md)
+Concerto development requires Node.js 18 or newer and npm 10 or newer.
 
 If you wish to install manually or review the individual tool's own documentation the details are below.
 
@@ -23,10 +23,10 @@ This is a summary of the tools that will be required to work on Concerto. Other 
 
 - **Git** This is probably already installed on most Linux machines. Setup is well documented on the [ibm.git website](https://help.github.com/enterprise/2.7/user/articles/set-up-git/) . Pay particular attention to[ setting up the SSL keys](https://help.github.com/enterprise/2.7/user/articles/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent/#platform-linux) that are required.
 
-- **Node.js v8.9 or higher (but not node v9)** The main runtime of Concerto and also has the NPM tool that is used for a lot of the package management.
+- **Node.js 18 or newer and npm 10 or newer** are required by the current workspace packages.
     - Ubuntu: Simply installed [follow these notes](https://nodejs.org/en/download/package-manager/#debian-and-ubuntu-based-linux-distributions).
 
-- **Chrome** Web test suites use **karma** to launch a browser, and consequently **Chrome** must be installed to prevent test failures without editing the karma configuration to use a supported browser that you already have installed.
+- **Playwright browsers** are needed only to run the browser end-to-end tests. See the [Playwright installation guide](https://playwright.dev/docs/browsers).
 
 ## Forking and Cloning the Concerto Repository
 
@@ -66,18 +66,13 @@ To install these dependencies, ensure you are in the top level directory of the 
 $ npm install
 ```
 
-You can then work with the packages under [packages/](packages/) on a per-package
+You can then work with the packages under [packages/](../packages/) on a per-package
 basis as any normal node.js package.
 
 Alternatively, you can execute npm commands across all of the packages from the top level of the Concerto
 repository, for example:
 
     $ npm test
-
-To clean the updates
-
-    $ npm run repoclean
-
 
 ### Your development environment is ready!
 
