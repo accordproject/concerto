@@ -44,8 +44,11 @@ jobs:
       - name: Run Conformance Tests
         working-directory: concerto-conformance
         env:
-          PARSER_PATH: ../../../../../../packages/concerto-cto/dist/index.js
-          MODELFILE_PATH: ../../../../../../packages/concerto-core/dist/index.js
-          MODELMANAGER_PATH: ../../../../../../packages/concerto-core/dist/index.js
+          # The suite loads these with import(), which resolves a relative path from
+          # the importing file rather than from working-directory. Absolute paths to
+          # this checkout's build avoid depending on where that file lives.
+          PARSER_PATH: ${{ github.workspace }}/packages/concerto-cto/dist/index.js
+          MODELFILE_PATH: ${{ github.workspace }}/packages/concerto-core/dist/index.js
+          MODELMANAGER_PATH: ${{ github.workspace }}/packages/concerto-core/dist/index.js
         run: npm test
         
