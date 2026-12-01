@@ -730,6 +730,15 @@ describe('ResourceValidator', function () {
             (() => serializer.fromJSON({ $class: 42 })).should.throw(Error, /Invalid JSON data/);
         });
 
+        it('should throw ValidationException when fromJSON complex array holds null', () => {
+            const serializer = new Serializer(factory, modelManager);
+            (() => serializer.fromJSON({
+                $class: 'org.acme@1.0.0.R',
+                ps: [],
+                as: [null]
+            })).should.throw(ValidationException, /Expected value at path `\$\.as\[0\]` to be an object of type `Addr`/);
+        });
+
         it('should throw ValidationException when relationship array holds null', () => {
             const r = factory.newConcept('org.acme@1.0.0', 'R');
             r.ps = [null];
