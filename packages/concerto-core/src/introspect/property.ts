@@ -168,7 +168,7 @@ class Property extends Decorated {
             if(this.type && !this.isPrimitive()) {
                 try {
                     const resolvedType = classDecl.getModelFile().getType(this.type);
-                    isMapType = (resolvedType as any)?.isMapDeclaration?.() === true;
+                    isMapType = resolvedType.isMapDeclaration?.() === true;
                 } catch(e) {
                     // type resolution failed — will be caught by other validation
                 }
