@@ -234,6 +234,18 @@ describe('validateVocabularyYaml', () => {
 
     describe('namespace extended term values', () => {
 
+        it('reports an error when a top-level key is not a string scalar', () => {
+            const yaml = [
+                'locale: en',
+                'namespace: org.test@1.0.0',
+                'declarations: []',
+                '? [a, b]',
+                ': unexpected'
+            ].join('\n');
+            const { errors } = validateVocabularyYaml(yaml);
+            errors.some(e => e.path === 'top-level key').should.be.true;
+        });
+
         it('reports an error when an extended term value is a boolean', () => {
             const yaml = loadFixture(INVALID, 'namespace_extended_term_boolean.voc');
             const { errors } = validateVocabularyYaml(yaml);
@@ -290,6 +302,18 @@ describe('validateVocabularyYaml', () => {
             const yaml = loadFixture(INVALID, 'declaration_entry_empty_mapping.voc');
             const { errors } = validateVocabularyYaml(yaml);
             errors.some(e => e.path === 'declarations[0]').should.be.true;
+        });
+
+        it('reports an error when a declaration key is not a string scalar', () => {
+            const yaml = [
+                'locale: en',
+                'namespace: org.test@1.0.0',
+                'declarations:',
+                '  - ? [a, b]',
+                '    : unexpected'
+            ].join('\n');
+            const { errors } = validateVocabularyYaml(yaml);
+            errors.some(e => e.path === 'declarations[0].key').should.be.true;
         });
 
         it('reports an error when a declaration value uses a YAML alias', () => {
