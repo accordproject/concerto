@@ -320,6 +320,11 @@ class JSONPopulator {
         let result = null;
 
         if(!field.isPrimitive?.() && !field.isTypeEnum?.()) {
+            if (jsonItem === null || typeof jsonItem !== 'object' || Array.isArray(jsonItem)) {
+                const path = parameters.path?.stack.join('') ?? '$';
+                throw new ValidationException(`Expected value at path \`${path}\` to be an object of type \`${field.getType()}\``);
+            }
+
             let typeName = jsonItem.$class;
             if(!typeName) {
                 // If the type name is not specified in the data, then use the
