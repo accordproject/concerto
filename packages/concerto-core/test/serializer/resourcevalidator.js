@@ -833,6 +833,12 @@ describe('ResourceValidator', function () {
             resource.should.not.be.null;
             resource.scores.get('$identifier').should.equal(100);
             resource.scores.get('alice').should.equal(200);
+
+            // JSONGenerator intentionally omits system property keys on serialization
+            const serialized = serializer.toJSON(resource);
+            serialized.scores.should.deep.equal({
+                'alice': 200
+            });
         });
 
         it('should allow $class metadata entry on primitive-valued and concept-valued maps', () => {
