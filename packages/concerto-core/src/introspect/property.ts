@@ -151,6 +151,14 @@ class Property extends Decorated {
     validate(classDecl: ClassDeclaration) {
         super.validate();
 
+        if (this.ast.$class === `${MetaModelNamespace}.ObjectProperty` && (!this.ast.type || !this.ast.type.name)) {
+            throw new IllegalModelException(
+                `ObjectProperty must contain property 'type', for property ${this.ast.name}`,
+                this.getModelFile(),
+                this.ast.location
+            );
+        }
+
         if(this.type) {
             classDecl.getModelFile().resolveType( 'property ' + this.getFullyQualifiedName(), this.type);
         }
