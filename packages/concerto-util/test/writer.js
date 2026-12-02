@@ -85,8 +85,16 @@ describe('Writer', function () {
             should.exist(writer);
             writer.writeIndented(1,'Hello World');
 
-            writer.linesWritten.should.equal(0);
+            writer.linesWritten.should.equal(1);
             writer.getBuffer().should.equal('   Hello World');
+        });
+
+        it('counts a line once when writeLine finishes it', function() {
+            let writer = new Writer();
+            writer.writeIndented(1,'Hello');
+            writer.writeLine(0,' World');
+            writer.getBuffer().should.equal('   Hello World\n');
+            writer.getLineCount().should.equal(1);
         });
     });
 
@@ -100,17 +108,33 @@ describe('Writer', function () {
 
         });
 
-        it('does not count text without a newline as a line', ()=>{
+        it('does not count empty text as a line', ()=>{
             let writer = new Writer();
             writer.write('');
-            writer.write('Hello');
             writer.getLineCount().should.equal(0);
         });
 
-        it('counts each newline in the text', ()=>{
+        it('counts text without a newline as one line, however many writes it takes', ()=>{
+            let writer = new Writer();
+            writer.write('Hel');
+            writer.write('lo');
+            writer.getLineCount().should.equal(1);
+            writer.write('\n');
+            writer.getLineCount().should.equal(1);
+        });
+
+        it('counts empty lines', ()=>{
+            let writer = new Writer();
+            writer.write('\n\n');
+            writer.getLineCount().should.equal(2);
+        });
+
+        it('counts each line in the text', ()=>{
             let writer = new Writer();
             writer.write('a\nb\nc\n');
             writer.getLineCount().should.equal(3);
+            writer.write('d');
+            writer.getLineCount().should.equal(4);
         });
 
         it('counts \\r\\n as a single newline and handles mixed line endings', ()=>{

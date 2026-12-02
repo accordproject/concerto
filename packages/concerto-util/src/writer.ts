@@ -23,6 +23,7 @@ class Writer {
     public beforeBuffer: string;
     public buffer: string;
     public linesWritten: number;
+    private atLineStart: boolean;
 
     /**
      * Create a Writer.
@@ -31,6 +32,7 @@ class Writer {
         this.beforeBuffer = '';
         this.buffer = '';
         this.linesWritten = 0;
+        this.atLineStart = true;
     }
 
     /**
@@ -83,8 +85,8 @@ class Writer {
 
     /**
      * Append text to the buffer (no automatic newline). The
-     * text may contain newline, and these will increment the linesWritten
-     * counter.
+     * text may contain newlines. Each line the text starts increments the
+     * linesWritten counter, including a last line with no newline.
      * @param msg - the text to write
      */
     write(msg: string): void {
@@ -93,7 +95,19 @@ class Writer {
         }
 
         this.buffer += msg;
-        this.linesWritten += (msg.match(/\r\n|\r|\n/g) || []).length;
+
+        // A line is counted when something is written at its start, so a
+        // line without a trailing newline still counts, and the newline that
+        // ends a line does not count it again.
+        for (const part of msg.split(/(\r\n|\r|\n)/)) {
+            if (part === '') {
+                continue;
+            }
+            if (this.atLineStart) {
+                this.linesWritten++;
+            }
+            this.atLineStart = part === '\r\n' || part === '\r' || part === '\n';
+        }
     }
 
     /**
@@ -111,6 +125,7 @@ class Writer {
         this.beforeBuffer = '';
         this.buffer = '';
         this.linesWritten = 0;
+        this.atLineStart = true;
     }
 }
 
