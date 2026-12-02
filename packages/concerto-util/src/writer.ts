@@ -58,7 +58,6 @@ class Writer {
         }
         this.write(text);
         this.write('\n');
-        this.linesWritten++;
     }
 
     /**
@@ -94,7 +93,7 @@ class Writer {
         }
 
         this.buffer += msg;
-        this.linesWritten += msg.split(/\r\n|\r|\n/).length;
+        this.linesWritten += (msg.match(/\r\n|\r|\n/g) || []).length;
     }
 
     /**
