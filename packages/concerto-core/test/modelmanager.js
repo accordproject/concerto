@@ -576,6 +576,28 @@ describe('ModelManager', () => {
             modelManager.modelFiles['org.doge@1.0.0'].definitions.should.equal(model);
         });
 
+        it('should reject an update that invalidates a dependent model and keep the original', () => {
+            const libraryModel = `namespace org.acme.library@1.0.0
+            concept Person {
+                o String name
+            }`;
+            const appModel = `namespace org.acme.app@1.0.0
+            import org.acme.library@1.0.0.Person
+            concept Record {
+                o Person person
+            }`;
+            modelManager.addModelFiles([libraryModel, appModel]);
+
+            const updatedLibraryModel = `namespace org.acme.library@1.0.0
+            concept Address {
+                o String street
+            }`;
+            (() => modelManager.updateModelFile(updatedLibraryModel)).should.throw(/Person/);
+
+            modelManager.getType('org.acme.library@1.0.0.Person').should.not.be.null;
+            modelManager.validateModelFiles();
+        });
+
         it('should keep the original if an update from an object throws', () => {
             let mf1 = sinon.createStubInstance(ModelFile);
             mf1.getNamespace.returns('org.doge@1.0.0');
