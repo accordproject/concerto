@@ -756,4 +756,68 @@ describe('ResourceValidator', function () {
                 .should.throw(Error, /Unrecognised/);
         });
     });
+
+    it('should preserve the parent identifier when validating fields after a nested resource', () => {
+        modelManager.addCTOModel(`namespace org.acme.context@1.0.0
+        asset Child identified by id {
+            o String id
+        }
+        asset Parent identified by id {
+            o String id
+            o Child child
+            o String code regex=/^[A-Z]+$/
+        }`);
+
+        const parent = factory.newResource('org.acme.context@1.0.0', 'Parent', 'parent-1');
+        const child = factory.newResource('org.acme.context@1.0.0', 'Child', 'child-1');
+
+        parent.child = child;
+        parent.code = 'invalid';
+
+        const parentType = modelManager.getType('org.acme.context@1.0.0.Parent');
+        const codeValidator = parentType.getProperty('code').getValidator();
+        const validateSpy = sandbox.spy(codeValidator, 'validate');
+
+        const serializer = new Serializer(factory, modelManager);
+
+        let validationError;
+        try {
+            serializer.toJSON(parent);
+        } catch (error) {
+            validationError = error;
+        }
+
+        validationError.should.be.instanceOf(ValidationException);
+        validationError.message.should.include('Parent#parent-1');
+        validationError.message.should.not.include('Child#child-1');
+        validateSpy.firstCall.args[0].should.equal(parent.getFullyQualifiedIdentifier());
+    });
+
+    it('should preserve the parent root resource identifier when a required field is missing after a nested resource', () => {
+        modelManager.addCTOModel(`namespace org.acme.context@1.0.0
+        asset Child identified by id {
+            o String id
+        }
+        asset Parent identified by id {
+            o String id
+            o Child child
+            o String requiredAfterChild
+        }`);
+
+        const parent = factory.newResource('org.acme.context@1.0.0', 'Parent', 'parent-1');
+        parent.child = factory.newResource('org.acme.context@1.0.0', 'Child', 'child-1');
+
+        const serializer = new Serializer(factory, modelManager);
+
+        let validationError;
+        try {
+            serializer.toJSON(parent);
+        } catch (error) {
+            validationError = error;
+        }
+
+        validationError.should.be.instanceOf(ValidationException);
+        validationError.message.should.include('Parent#parent-1');
+        validationError.message.should.not.include('Child#child-1');
+    });
 });
