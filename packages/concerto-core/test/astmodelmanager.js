@@ -327,14 +327,27 @@ describe('ModelManager input validation', () => {
     });
 
     it('should accept Buffer input containing CTO model content', () => {
-        const cto = Buffer.from(
-            'namespace org.example.buffer@1.0.0\nconcept BufferModel { o String name }',
-            'utf8'
-        );
+        const ctoString = 'namespace org.example.buffer@1.0.0\nconcept BufferModel { o String name }';
+        const cto = Buffer.from(ctoString, 'utf8');
 
         modelManager.addModelFiles([cto]);
 
-        modelManager.getModelFile('org.example.buffer@1.0.0')
-            .should.not.be.undefined;
+        const modelFile = modelManager.getModelFile('org.example.buffer@1.0.0');
+        modelFile.should.not.be.undefined;
+        modelFile.getDefinitions().should.equal(ctoString);
+    });
+
+    it('should preserve definitions when updating a model with Buffer input', () => {
+        const initialCto = 'namespace org.example.buffer@1.0.0\nconcept BufferModel { o String name }';
+        modelManager.addModelFiles([initialCto]);
+
+        const updatedCtoString = 'namespace org.example.buffer@1.0.0\nconcept BufferModel { o String name\n o Integer age }';
+        const updatedCto = Buffer.from(updatedCtoString, 'utf8');
+
+        modelManager.updateModelFile(updatedCto);
+
+        const modelFile = modelManager.getModelFile('org.example.buffer@1.0.0');
+        modelFile.getDefinitions().should.equal(updatedCtoString);
+        modelFile.getType('BufferModel').getProperty('age').should.not.be.null;
     });
 });

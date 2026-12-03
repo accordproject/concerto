@@ -192,8 +192,7 @@ class BaseModelManager {
         if (isModelFile(modelFile)) {
             modelFile.validate();
         } else {
-            const { ast } = this.processFile(fileName, modelFile);
-            const definitions = typeof modelFile === 'string' ? modelFile : null;
+            const { ast, definitions } = this.processFile(fileName, modelFile);
             let m = new ModelFile(this, ast as AstNode, definitions, fileName);
             m.validate();
         }
@@ -351,8 +350,7 @@ class BaseModelManager {
         const NAME = 'updateModelFile';
         debug(NAME, 'updateModelFile', modelFile, fileName);
         if (!isModelFile(modelFile)) {
-            const { ast } = this.processFile(fileName, modelFile);
-            const definitions = typeof modelFile === 'string' ? modelFile : null;
+            const { ast, definitions } = this.processFile(fileName, modelFile);
             let m = new ModelFile(this, ast as AstNode, definitions, fileName);
             return this.updateModelFile(m, fileName, disableValidation);
         } else {
@@ -412,8 +410,7 @@ class BaseModelManager {
                 if (isModelFile(modelFile)) {
                     m = modelFile;
                 } else {
-                    const { ast } = this.processFile(fileName, modelFile);
-                    const definitions = typeof modelFile === 'string' ? modelFile : null;
+                    const { ast, definitions } = this.processFile(fileName, modelFile);
                     m = new ModelFile(this, ast as AstNode, definitions, fileName);
                 }
                 if (!m.getVersion()) {
