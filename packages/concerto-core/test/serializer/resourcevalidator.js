@@ -780,8 +780,44 @@ describe('ResourceValidator', function () {
 
         const serializer = new Serializer(factory, modelManager);
 
-        (() => serializer.toJSON(parent)).should.throw(ValidationException);
+        let validationError;
+        try {
+            serializer.toJSON(parent);
+        } catch (error) {
+            validationError = error;
+        }
 
+        validationError.should.be.instanceOf(ValidationException);
+        validationError.message.should.include('Parent#parent-1');
+        validationError.message.should.not.include('Child#child-1');
         validateSpy.firstCall.args[0].should.equal(parent.getFullyQualifiedIdentifier());
+    });
+
+    it('should preserve the parent root resource identifier when a required field is missing after a nested resource', () => {
+        modelManager.addCTOModel(`namespace org.acme.context@1.0.0
+        asset Child identified by id {
+            o String id
+        }
+        asset Parent identified by id {
+            o String id
+            o Child child
+            o String requiredAfterChild
+        }`);
+
+        const parent = factory.newResource('org.acme.context@1.0.0', 'Parent', 'parent-1');
+        parent.child = factory.newResource('org.acme.context@1.0.0', 'Child', 'child-1');
+
+        const serializer = new Serializer(factory, modelManager);
+
+        let validationError;
+        try {
+            serializer.toJSON(parent);
+        } catch (error) {
+            validationError = error;
+        }
+
+        validationError.should.be.instanceOf(ValidationException);
+        validationError.message.should.include('Parent#parent-1');
+        validationError.message.should.not.include('Child#child-1');
     });
 });

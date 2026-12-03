@@ -226,6 +226,7 @@ class ResourceValidator {
 
         const obj = parameters.stack.pop();
         const previousCurrentIdentifier = parameters.currentIdentifier;
+        const previousRootResourceIdentifier = parameters.rootResourceIdentifier;
 
         // are we dealing with a Resource?
         if(!((obj instanceof Resource))) {
@@ -312,6 +313,7 @@ class ResourceValidator {
             return null;
         } finally {
             parameters.currentIdentifier = previousCurrentIdentifier;
+            parameters.rootResourceIdentifier = previousRootResourceIdentifier;
         }
     }
 
