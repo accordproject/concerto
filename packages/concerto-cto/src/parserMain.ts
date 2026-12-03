@@ -61,10 +61,14 @@ export function parse(cto: string, fileName?: string, options?: ParseOptions): I
  * Parses an array of model files
  * @param {string[]} files - array of cto files
  * @param {Object} [options] - an optional options parameter
- * @param {string} [options.skipLocationNodes] - when true location nodes will be skipped in the metamodel AST
+ * @param {boolean} [options.skipLocationNodes] - default true, when true location nodes will be skipped in the metamodel AST
  * @return {IModels} the AST / metamodel
  */
 export function parseModels(files: string[], options?: ParseOptions): IModels {
+    // Set default for skipLocationNodes to true if not specified
+    if (!options || options?.skipLocationNodes === undefined) {
+        options = { ...options, skipLocationNodes: true };
+    }
     const result: IModels = {
         $class: `${MetaModelNamespace}.Models`,
         models: [],

@@ -62,13 +62,19 @@ describe('parser', () => {
     });
 
     it('Should parse multiple files', () => {
-        const mm = Parser.parseModels(getCTOFiles().map(({ content }) => content), { skipLocationNodes: true });
+        const mm = Parser.parseModels(getCTOFiles().map(({ content }) => content));
         mm.should.deep.equal(
             {
                 $class: 'concerto.metamodel@1.0.0.Models',
                 models: getCTOFiles().map(({ ast }) => JSON.parse(ast)),
             }
         );
+    });
+
+    it('Should include location nodes when requested for multiple files', () => {
+        const cto = 'namespace t@1.0.0\nconcept A { o String s }';
+        const mm = Parser.parseModels([cto], { skipLocationNodes: false });
+        mm.models[0].declarations[0].should.have.property('location');
     });
 
     describe('maps', () => {
