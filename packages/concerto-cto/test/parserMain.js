@@ -62,7 +62,7 @@ describe('parser', () => {
     });
 
     it('Should parse multiple files', () => {
-        const mm = Parser.parseModels(getCTOFiles().map(({ content }) => content));
+        const mm = Parser.parseModels(getCTOFiles().map(({ content }) => content), { skipLocationNodes: true });
         mm.should.deep.equal(
             {
                 $class: 'concerto.metamodel@1.0.0.Models',
@@ -71,10 +71,29 @@ describe('parser', () => {
         );
     });
 
+    it('Should default skipLocationNodes to true for multiple files, matching parse', () => {
+        const cto = 'namespace t@1.0.0\nconcept A { o String s }';
+        const parsed = Parser.parse(cto);
+
+        const parsedModels = Parser.parseModels([cto]);
+        parsedModels.models[0].should.deep.equal(parsed);
+        parsedModels.models[0].declarations[0].should.not.have.property('location');
+
+        const emptyOptions = {};
+        const parsedModelsWithEmptyOptions = Parser.parseModels([cto], emptyOptions);
+        parsedModelsWithEmptyOptions.models[0].should.deep.equal(parsed);
+        emptyOptions.should.deep.equal({});
+
+        const fixturesFromDefault = Parser.parseModels(getCTOFiles().map(({ content }) => content));
+        fixturesFromDefault.models.should.deep.equal(getCTOFiles().map(({ ast }) => JSON.parse(ast)));
+    });
+
     it('Should include location nodes when requested for multiple files', () => {
         const cto = 'namespace t@1.0.0\nconcept A { o String s }';
         const mm = Parser.parseModels([cto], { skipLocationNodes: false });
         mm.models[0].declarations[0].should.have.property('location');
+        mm.models[0].declarations[0].properties[0].should.have.property('location');
+        mm.models[0].should.deep.equal(Parser.parse(cto, undefined, { skipLocationNodes: false }));
     });
 
     describe('maps', () => {
