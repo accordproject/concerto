@@ -55,7 +55,11 @@ class Vocabulary {
         }
 
         this.vocabularyManager = vocabularyManager;
-        this.content = voc;
+        // Canonicalize skipped locales (e.g. BCP-47 mixed-case tags validated via
+        // validateVocabularyYaml) so storage keys and lookups stay lowercase.
+        this.content = options?.skipLocaleValidation && typeof voc.locale === 'string'
+            ? { ...voc, locale: voc.locale.toLowerCase() }
+            : voc;
     }
 
     /**
