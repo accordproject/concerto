@@ -89,7 +89,9 @@ class MapValueType extends Decorated {
             // All declarations, with the exception of MapDeclarations, are valid Values.
             if (decl?.isMapDeclaration?.()) {
                 throw new IllegalModelException(
-                    `MapDeclaration as Map Type Value is not supported: ${this.type}`
+                    `MapDeclaration as Map Type Value is not supported: ${this.type}`,
+                    this.modelFile,
+                    this.ast.location
                 );
             }
         }
