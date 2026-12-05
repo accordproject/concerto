@@ -137,7 +137,7 @@ class VocabularyManager {
         let locale = requestedLocale.toLowerCase();
         let done = false;
         do {
-            const voc = vocabularies.find(v => v.getLocale().toLowerCase() === locale);
+            const voc = vocabularies.find(v => v.getLocale() === locale);
             if (voc) {
                 return voc;
             }
@@ -194,7 +194,7 @@ class VocabularyManager {
      */
     getVocabulariesForLocale(locale: string): Vocabulary[] {
         const loc = locale.toLowerCase();
-        return Object.values(this.vocabularies).filter(v => v.getLocale().toLowerCase() === loc);
+        return Object.values(this.vocabularies).filter(v => v.getLocale() === loc);
     }
 
     /**
