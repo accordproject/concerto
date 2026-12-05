@@ -269,7 +269,7 @@ class JSONGenerator {
             } else {
                 parameters.seenResources.add(fqi);
                 parameters.stack.push(obj, Resource);
-                const classDecl = parameters.modelManager.getType(relationshipDeclaration.getFullyQualifiedTypeName());
+                const classDecl = parameters.modelManager.getType(obj.getFullyQualifiedType());
                 result = classDecl.accept(this, parameters);
                 parameters.seenResources.delete(fqi);
             }

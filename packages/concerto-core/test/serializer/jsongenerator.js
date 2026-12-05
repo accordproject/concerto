@@ -19,6 +19,7 @@ const { Factory } = require('../../src/factory');
 const { JSONGenerator } = require('../../src/serializer/jsongenerator');
 const { ModelManager } = require('../../src/modelmanager');
 const { ModelUtil } = require('../../src/modelutil');
+const { Serializer } = require('../../src/serializer');
 const Util = require('../composer/composermodelutility');
 const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
@@ -653,6 +654,66 @@ describe('JSONGenerator', () => {
             ]);
         });
 
+    });
+
+    describe('permitResourcesForRelationships with polymorphic targets', () => {
+        const polymorphicModel = `
+            namespace org.poly@1.0.0
+            abstract asset Vehicle identified by vin {
+                o String vin
+            }
+            asset Car extends Vehicle {
+                o Integer doors
+            }
+            asset Truck extends Vehicle {
+                o Double payloadTons
+            }
+            map VehicleMap {
+                o String
+                --> Vehicle
+            }
+            concept Garage {
+                --> Vehicle featured
+                --> Vehicle[] fleet
+                o VehicleMap bays
+            }
+        `;
+
+        it('should serialize polymorphic relationship targets using runtime subclass type and round-trip via fromJSON', () => {
+            const polyMM = new ModelManager();
+            polyMM.addCTOModel(polymorphicModel);
+            const polyFactory = new Factory(polyMM);
+            const polySerializer = new Serializer(polyFactory, polyMM);
+
+            const car = polyFactory.newResource('org.poly@1.0.0', 'Car', 'VIN-1');
+            car.doors = 4;
+            const truck = polyFactory.newResource('org.poly@1.0.0', 'Truck', 'VIN-2');
+            truck.payloadTons = 3.5;
+
+            const garage = polyFactory.newConcept('org.poly@1.0.0', 'Garage');
+            garage.featured = car;
+            garage.fleet = [car, truck];
+            garage.bays = new Map([['bay1', truck]]);
+
+            const json = polySerializer.toJSON(garage, { permitResourcesForRelationships: true });
+
+            json.featured.$class.should.equal('org.poly@1.0.0.Car');
+            json.featured.doors.should.equal(4);
+            json.fleet[0].$class.should.equal('org.poly@1.0.0.Car');
+            json.fleet[0].doors.should.equal(4);
+            json.fleet[1].$class.should.equal('org.poly@1.0.0.Truck');
+            json.fleet[1].payloadTons.should.equal(3.5);
+            json.bays.bay1.$class.should.equal('org.poly@1.0.0.Truck');
+            json.bays.bay1.payloadTons.should.equal(3.5);
+
+            const roundtripped = polySerializer.fromJSON(json, { acceptResourcesForRelationships: true, validate: false });
+            roundtripped.featured.getFullyQualifiedType().should.equal('org.poly@1.0.0.Car');
+            roundtripped.featured.doors.should.equal(4);
+            roundtripped.fleet[1].getFullyQualifiedType().should.equal('org.poly@1.0.0.Truck');
+            roundtripped.fleet[1].payloadTons.should.equal(3.5);
+            roundtripped.bays.get('bay1').getFullyQualifiedType().should.equal('org.poly@1.0.0.Truck');
+            roundtripped.bays.get('bay1').payloadTons.should.equal(3.5);
+        });
     });
 
 });
