@@ -18,6 +18,7 @@ const { Factory } = require('../../../src/factory');
 const { ModelManager } = require('../../../src/modelmanager');
 const { Resource } = require('../../../src/model/resource');
 const { Serializer } = require('../../../src/serializer');
+const { ValidationException } = require('../../../src/serializer/validationexception');
 const Util = require('../../composer/composermodelutility');
 const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
@@ -1292,7 +1293,7 @@ describe('Serializer', () => {
             const resource = relSerializer.fromJSON(json, { acceptResourcesForRelationships: true, validate: false });
             (() => {
                 relSerializer.toJSON(resource, { validate: false });
-            }).should.throw(/Did not find a relationship for/);
+            }).should.throw(ValidationException, /Did not find a relationship for org\.acme\.rel@1\.0\.0\.Person found resource:org\.acme\.rel@1\.0\.0\.Person#Alice/);
         });
 
         it('should throw ValidationException when serializing embedded resource with default validate: true', () => {
