@@ -91,10 +91,11 @@ class StringValidator extends Validator{
 
         if (this.field?.ast?.defaultValue) {
             const def = this.field.ast.defaultValue as string;
-            if (this.minLength !== null && this.minLength !== undefined && def.length < this.minLength) {
+            const defLength = [...def].length;
+            if (this.minLength !== null && this.minLength !== undefined && defLength < this.minLength) {
                 this.reportModelError(`The string length of '${def}' should be at least ${this.minLength} characters.`);
             }
-            if (this.maxLength !== null && this.maxLength !== undefined && def.length > this.maxLength) {
+            if (this.maxLength !== null && this.maxLength !== undefined && defLength > this.maxLength) {
                 this.reportModelError(`The string length of '${def}' should not exceed ${this.maxLength} characters.`);
             }
             if (this.regex && !this.matchesRegex(def)) {
@@ -113,10 +114,11 @@ class StringValidator extends Validator{
     validate(identifier: string | null, value: string): void {
         if (value !== null) {
             //Enforce string length rule first
-            if (this.minLength !== null && this.minLength !== undefined && value.length < this.minLength) {
+            const length = [...value].length;
+            if (this.minLength !== null && this.minLength !== undefined && length < this.minLength) {
                 this.reportValidationError(identifier, `The string length of '${value}' should be at least ${this.minLength} characters.`);
             }
-            if (this.maxLength !== null && this.maxLength !== undefined && value.length > this.maxLength) {
+            if (this.maxLength !== null && this.maxLength !== undefined && length > this.maxLength) {
                 this.reportValidationError(identifier, `The string length of '${value}' should not exceed ${this.maxLength} characters.`);
             }
 
