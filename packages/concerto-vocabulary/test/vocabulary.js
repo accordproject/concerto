@@ -243,4 +243,17 @@ describe('Vocabulary', () => {
             should.not.exist(terms);
         });
     });
+
+    it('constructor - skipLocaleValidation normalizes locale without mutating input', () => {
+        const vocabularyManager = {};
+        const obj = {
+            declarations: [],
+            locale: 'en-GB',
+            namespace: 'org.acme@1.0.0'
+        };
+        const voc = new Vocabulary(vocabularyManager, obj, { skipLocaleValidation: true });
+        voc.getLocale().should.equal('en-gb');
+        voc.getIdentifier().should.equal('org.acme@1.0.0/en-gb');
+        obj.locale.should.equal('en-GB');
+    });
 });

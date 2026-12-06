@@ -55,7 +55,10 @@ class Vocabulary {
         }
 
         this.vocabularyManager = vocabularyManager;
-        this.content = voc;
+        // Always store a canonical lowercase locale without mutating the caller's object.
+        this.content = typeof voc.locale === 'string'
+            ? { ...voc, locale: voc.locale.toLowerCase() }
+            : voc;
     }
 
     /**
