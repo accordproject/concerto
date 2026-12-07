@@ -829,7 +829,7 @@ describe('DecoratorManager', () => {
             (() => {
                 DecoratorManager.decorateModels( testModelManager, JSON.parse(dcs),
                     {validate: true});
-            }).should.throw(/Model violation in the "concerto.metamodel@1.0.0.Decorator" instance. Invalid enum value of "INVALID" for the field "CommandType"/);
+            }).should.throw(/Model violation in the "org.accordproject.decoratorcommands@0.4.0.Command" instance. Invalid enum value of "INVALID" for the field "CommandType"/);
         });
     });
 
