@@ -269,6 +269,15 @@ describe('Serializer', () => {
             (() => {
                 serializer.fromJSON({ $class: null });
             }).should.throw(/Does not contain a \$class type identifier/);
+            (() => {
+                serializer.fromJSON('abc');
+            }).should.throw('Invalid JSON data. Does not contain a $class type identifier.');
+            (() => {
+                serializer.fromJSON(42);
+            }).should.throw('Invalid JSON data. Does not contain a $class type identifier.');
+            (() => {
+                serializer.fromJSON(true);
+            }).should.throw('Invalid JSON data. Does not contain a $class type identifier.');
         });
 
         it('should throw if $class is not a string', () => {

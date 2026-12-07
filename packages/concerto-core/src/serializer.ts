@@ -155,16 +155,17 @@ class Serializer {
         // set default options
         options = options ? Object.assign({}, this.defaultOptions, options) : this.defaultOptions;
 
-        if (!jsonObject || !('$class' in jsonObject) || jsonObject.$class === null || jsonObject.$class === undefined || jsonObject.$class === '') {
+        const cls = jsonObject?.$class;
+        if (cls === undefined || cls === null || cls === '') {
             throw new Error('Invalid JSON data. Does not contain a $class type identifier.');
         }
 
-        if (typeof jsonObject.$class !== 'string') {
-            const foundType = Array.isArray(jsonObject.$class) ? 'array' : typeof jsonObject.$class;
-            throw new Error(`Invalid JSON data. $class must be a string, found ${foundType}: ${JSON.stringify(jsonObject.$class)}`);
+        if (typeof cls !== 'string') {
+            const foundType = Array.isArray(cls) ? 'array' : typeof cls;
+            throw new Error(`Invalid JSON data. $class must be a string, found ${foundType}: ${JSON.stringify(cls)}`);
         }
 
-        const classDeclaration = this.modelManager.getType(jsonObject.$class);
+        const classDeclaration = this.modelManager.getType(cls);
 
         // create a new instance, using the identifier field name as the ID.
         let resource;
