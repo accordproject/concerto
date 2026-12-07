@@ -256,6 +256,16 @@ describe('JSONPopulator', () => {
             value.should.equal(32768);
         });
 
+        [Infinity, -Infinity].forEach((num) => {
+            it(`should not convert to integers from ${num}`, () => {
+                let field = sinon.createStubInstance(Field);
+                field.getType.returns('Integer');
+                (() => {
+                    jsonPopulator.convertToObject(field, num, {});
+                }).should.throw(ValidationException, /Expected value at path `\$` to be of type `Integer`/);
+            });
+        });
+
         it('should not convert to longs from strings', () => {
             let field = sinon.createStubInstance(Field);
             field.getType.returns('Long');
@@ -293,6 +303,22 @@ describe('JSONPopulator', () => {
             (() => {
                 jsonPopulator.convertToObject(field, 32.768, {});
             }).should.throw(ValidationException, /Expected value at path `\$` to be of type `Long`/);
+        });
+
+        [Infinity, -Infinity].forEach((num) => {
+            it(`should not convert to longs from ${num}`, () => {
+                let field = sinon.createStubInstance(Field);
+                field.getType.returns('Long');
+                (() => {
+                    jsonPopulator.convertToObject(field, num, {});
+                }).should.throw(ValidationException, /Expected value at path `\$` to be of type `Long`/);
+            });
+
+            it(`should convert to doubles from ${num}`, () => {
+                let field = sinon.createStubInstance(Field);
+                field.getType.returns('Double');
+                jsonPopulator.convertToObject(field, num, {}).should.equal(num);
+            });
         });
 
         it('should not convert to doubles from strings', () => {
