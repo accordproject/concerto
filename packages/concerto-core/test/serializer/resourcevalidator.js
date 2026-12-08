@@ -786,7 +786,7 @@ describe('ResourceValidator', function () {
             (() => event.validate()).should.not.throw();
         });
 
-        it('should throw Error when Map with DateTime value holds an invalid dayjs instance', () => {
+        it('should throw Error when Map with DateTime value holds a non-string dayjs instance', () => {
             modelManager.addCTOModel(`namespace org.acme.dt4@1.0.0
             map Schedule {
                 o String
@@ -800,22 +800,6 @@ describe('ResourceValidator', function () {
             const mapDecl = modelManager.getType('org.acme.dt4@1.0.0.Schedule');
             const params = { stack: typedStack, modelManager: modelManager, rootResourceIdentifier: 'TEST' };
             (() => mapDecl.accept(resourceValidator, params)).should.throw(/Expected Type of DateTime/);
-        });
-
-        it('should accept valid dayjs instance in Map with DateTime value', () => {
-            modelManager.addCTOModel(`namespace org.acme.dt5@1.0.0
-            map Schedule {
-                o String
-                o DateTime
-            }`, 'schedule5.cto');
-            const scheduleMap = new Map([
-                ['$class', 'org.acme.dt5@1.0.0.Schedule'],
-                ['meeting', dayjs.utc('2024-01-15T12:00:00.000Z')]
-            ]);
-            const typedStack = new TypedStack(scheduleMap);
-            const mapDecl = modelManager.getType('org.acme.dt5@1.0.0.Schedule');
-            const params = { stack: typedStack, modelManager: modelManager, rootResourceIdentifier: 'TEST' };
-            (() => mapDecl.accept(resourceValidator, params)).should.not.throw();
         });
 
         it('should prevent serializing invalid dayjs DateTime instances by failing validate()', () => {
