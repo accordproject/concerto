@@ -21,6 +21,7 @@ const { JSONPopulator } = require('../../src/serializer/jsonpopulator');
 const { ModelManager } = require('../../src/modelmanager');
 const { Relationship } = require('../../src/model/relationship');
 const { Resource } = require('../../src/model/resource');
+const { Serializer } = require('../../src/serializer');
 const { ValidationException } = require('../../src/serializer/validationexception');
 const { TypeNotFoundException } = require('../../src/typenotfoundexception');
 const Util = require('../composer/composermodelutility');
@@ -932,6 +933,84 @@ describe('JSONPopulator', () => {
             }).should.throw(TypeNotFoundException, /NoSuchClass/);
         });
 
+    });
+
+    describe('#processMapType identifiers', () => {
+        const mapModel = `
+            namespace org.mapid@1.0.0
+            concept Item identified {
+                o String name
+            }
+            concept Contact identified by email {
+                o String email regex=/^.+@.+\\..+$/
+                o String label
+            }
+            map ItemMap {
+                o String
+                o Item
+            }
+            map ContactMap {
+                o String
+                o Contact
+            }
+            concept Holder {
+                o ItemMap items optional
+                o ContactMap contacts optional
+            }
+        `;
+
+        it('should preserve system $identifier when deserializing identified Concept map values', () => {
+            const mm = new ModelManager();
+            mm.addCTOModel(mapModel);
+            const factory = new Factory(mm);
+            const serializer = new Serializer(factory, mm);
+
+            const item = factory.newConcept('org.mapid@1.0.0', 'Item', 'item-123');
+            item.name = 'Widget';
+            const holder = factory.newConcept('org.mapid@1.0.0', 'Holder');
+            holder.items = new Map([['first', item]]);
+
+            const json = serializer.toJSON(holder);
+            const roundtripped = serializer.fromJSON(json);
+            roundtripped.items.get('first').getIdentifier().should.equal('item-123');
+            roundtripped.items.get('first').name.should.equal('Widget');
+        });
+
+        it('should pass explicit identifier value to Factory when deserializing regex-validated map values', () => {
+            const mm = new ModelManager();
+            mm.addCTOModel(mapModel);
+            const factory = new Factory(mm);
+            const serializer = new Serializer(factory, mm);
+
+            const contact = factory.newConcept('org.mapid@1.0.0', 'Contact', 'alice@example.com');
+            contact.label = 'Alice';
+            const holder = factory.newConcept('org.mapid@1.0.0', 'Holder');
+            holder.contacts = new Map([['primary', contact]]);
+
+            const json = serializer.toJSON(holder);
+            const roundtripped = serializer.fromJSON(json);
+            roundtripped.contacts.get('primary').getIdentifier().should.equal('alice@example.com');
+            roundtripped.contacts.get('primary').label.should.equal('Alice');
+        });
+
+        it('should reject map value missing explicit identifier instead of falling back to field name', () => {
+            const mm = new ModelManager();
+            mm.addCTOModel(mapModel);
+            const factory = new Factory(mm);
+            const serializer = new Serializer(factory, mm);
+
+            (() => {
+                serializer.fromJSON({
+                    $class: 'org.mapid@1.0.0.Holder',
+                    contacts: {
+                        primary: {
+                            $class: 'org.mapid@1.0.0.Contact',
+                            label: 'Missing ID'
+                        }
+                    }
+                });
+            }).should.throw(/Invalid or missing identifier/);
+        });
     });
 
 });

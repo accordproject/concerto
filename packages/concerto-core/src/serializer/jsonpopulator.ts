@@ -266,8 +266,10 @@ class JSONPopulator {
 
         // if its a ClassDeclaration, populate the Concept.
         if (decl?.isClassDeclaration()) {
+            const idFieldName = decl.getIdentifierFieldName();
+            const id = idFieldName && value && typeof value === 'object' ? value[idFieldName] : undefined;
             let subResource = parameters.factory.newConcept(decl.getNamespace(),
-                decl.getName(), decl.getIdentifierFieldName() );
+                decl.getName(), id );
 
             parameters.jsonStack.push(value);
             parameters.resourceStack.push(subResource);
