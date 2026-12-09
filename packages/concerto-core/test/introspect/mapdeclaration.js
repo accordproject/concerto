@@ -465,6 +465,82 @@ describe('MapDeclaration', () => {
             }).should.throw(IllegalModelException);
         });
 
+        it('should preserve file name and location when ObjectMapValueType is missing type property', () => {
+            const location = { start: { line: 1, column: 1 }, end: { line: 1, column: 10 } };
+            let caughtError = null;
+            try {
+                new MapDeclaration(modelFile, {
+                    $class: 'concerto.metamodel@1.0.0.MapDeclaration',
+                    name: 'MapPermutation1',
+                    key: {
+                        $class: 'concerto.metamodel@1.0.0.StringMapKeyType'
+                    },
+                    value: {
+                        $class: 'concerto.metamodel@1.0.0.ObjectMapValueType',
+                        location
+                    }
+                });
+            } catch (err) {
+                caughtError = err;
+            }
+            expect(caughtError).to.be.instanceOf(IllegalModelException);
+            expect(caughtError.fileName).to.equal('mapdeclaration.cto');
+            expect(caughtError.fileLocation).to.deep.equal(location);
+        });
+
+        it('should preserve file name and location when ObjectMapValueType TypeIdentifier is missing name property', () => {
+            const location = { start: { line: 2, column: 3 }, end: { line: 2, column: 20 } };
+            let caughtError = null;
+            try {
+                new MapDeclaration(modelFile, {
+                    $class: 'concerto.metamodel@1.0.0.MapDeclaration',
+                    name: 'MapPermutation1',
+                    key: {
+                        $class: 'concerto.metamodel@1.0.0.StringMapKeyType'
+                    },
+                    value: {
+                        $class: 'concerto.metamodel@1.0.0.ObjectMapValueType',
+                        type: {
+                            $class: 'concerto.metamodel@1.0.0.TypeIdentifier',
+                        },
+                        location
+                    }
+                });
+            } catch (err) {
+                caughtError = err;
+            }
+            expect(caughtError).to.be.instanceOf(IllegalModelException);
+            expect(caughtError.fileName).to.equal('mapdeclaration.cto');
+            expect(caughtError.fileLocation).to.deep.equal(location);
+        });
+
+        it('should preserve file name and location when ObjectMapValueType TypeIdentifier has bad $class', () => {
+            const location = { start: { line: 3, column: 5 }, end: { line: 3, column: 25 } };
+            let caughtError = null;
+            try {
+                new MapDeclaration(modelFile, {
+                    $class: 'concerto.metamodel@1.0.0.MapDeclaration',
+                    name: 'MapPermutation1',
+                    key: {
+                        $class: 'concerto.metamodel@1.0.0.StringMapKeyType'
+                    },
+                    value: {
+                        $class: 'concerto.metamodel@1.0.0.ObjectMapValueType',
+                        type: {
+                            $class: 'concerto.metamodel@1.0.0.BAD_$CLASS',
+                            name: 'Person',
+                        },
+                        location
+                    }
+                });
+            } catch (err) {
+                caughtError = err;
+            }
+            expect(caughtError).to.be.instanceOf(IllegalModelException);
+            expect(caughtError.fileName).to.equal('mapdeclaration.cto');
+            expect(caughtError.fileLocation).to.deep.equal(location);
+        });
+
         it('should throw if ast contains illegal Map Value Property', () => {
             (() => {
                 new MapDeclaration(modelFile, {
