@@ -149,6 +149,13 @@ describe('StringValidator', () => {
             }).should.throw(/Invalid string length, minLength and-or maxLength must be specified/);
         });
 
+        it('should count an emoji in defaultValue as one character', () => {
+            mockField.ast = { defaultValue: '😀😀' };
+            (() => {
+                new StringValidator(mockField, null, { minLength: 1, maxLength: 2 });
+            }).should.not.throw();
+        });
+
         it('should accept valid defaultValue that matches length and pattern constraints', () => {
             mockField.ast = { defaultValue: 'ABC' };
             (()=>{
@@ -297,6 +304,17 @@ describe('StringValidator', () => {
         it('should validate a string, when min and max length are same', () => {
             let v = new StringValidator(mockField, null, { minLength : 10, maxLength : 10 });
             v.validate('id', 'ABCDEFGHIJ');
+        });
+
+        it('should count an emoji as one character', () => {
+            let v = new StringValidator(mockField, null, { minLength : 2, maxLength : 2 });
+            v.validate('id', '😀😀');
+            (() => {
+                v.validate('id', '😀');
+            }).should.throw(/should be at least 2 characters/);
+            (() => {
+                v.validate('id', '😀😀😀');
+            }).should.throw(/should not exceed 2 characters/);
         });
 
     });
