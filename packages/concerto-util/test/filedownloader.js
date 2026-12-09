@@ -157,5 +157,36 @@ describe('FileDownloader', () => {
             return mfd.downloadExternalDependencies(files)
                 .should.be.rejectedWith(Error, 'Unable to download external model dependency ');
         });
+
+        it('should include the failed URI in nested loader errors', function() {
+            const ml = sinon.createStubInstance(GitHubFileLoader);
+            ml.accepts.returns(true);
+            ml.load.withArgs('github://external.cto').returns(Promise.resolve(externalFile));
+            ml.load.withArgs('github://external2.cto').returns(Promise.reject(new Error('nested failure')));
+
+            const getExternalImports = (file) => {
+                if (file === file2) {
+                    return { 'org.external': 'github://external.cto' };
+                } else if (file === externalFile) {
+                    return { 'org.external2': 'github://external2.cto' };
+                }
+                return {};
+            };
+            const mfd = new FileDownloader(ml, getExternalImports);
+
+            return mfd.downloadExternalDependencies([file2])
+                .should.be.rejectedWith(Error, /Job: github:\/\/external2\.cto/);
+        });
+
+        it('should handle a null loader rejection', function() {
+            const ml = sinon.createStubInstance(GitHubFileLoader);
+            ml.accepts.returns(true);
+            ml.load.withArgs('github://external.cto').returns(Promise.reject(null));
+
+            const mfd = new FileDownloader(ml, () => ({ 'org.external': 'github://external.cto' }));
+
+            return mfd.downloadExternalDependencies([file2])
+                .should.be.rejectedWith(Error, /Job: github:\/\/external\.cto/);
+        });
     });
 });

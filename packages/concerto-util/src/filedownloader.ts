@@ -37,11 +37,12 @@ const filterUndefined = <T>(arr: Array<T | undefined | null>): T[] => arr.filter
 // DownloadJob objects) and the inner recursive pool (whose items are plain URI
 // strings), hence the union.
 const handleJobError = async (error: unknown, job: DownloadJob<unknown> | string): Promise<never> => {
-    const errLike = error as { response?: { status?: number }; code?: string };
+    const errLike = typeof error === 'object' && error !== null
+        ? error as { response?: { status?: number }; code?: string }
+        : {};
     const badHttpResponse = errLike.response && errLike.response.status && errLike.response.status !== 200;
     const dnsFailure = errLike.code && errLike.code === 'ENOTFOUND';
-    // undefined for the inner pool's string jobs, as it has always been
-    const jobUrl = (job as DownloadJob<unknown>).url;
+    const jobUrl = typeof job === 'string' ? job : job.url;
     if(badHttpResponse || dnsFailure){
         const err = new Error(`Unable to download external model dependency '${jobUrl}'`);
         (err as { code?: string }).code = 'MISSING_DEPENDENCY';
