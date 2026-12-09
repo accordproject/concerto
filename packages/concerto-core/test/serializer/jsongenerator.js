@@ -17,6 +17,7 @@
 const TypedStack = require('@accordproject/concerto-util').TypedStack;
 const { Factory } = require('../../src/factory');
 const { JSONGenerator } = require('../../src/serializer/jsongenerator');
+const { ValidationException } = require('../../src/serializer/validationexception');
 const { ModelManager } = require('../../src/modelmanager');
 const { ModelUtil } = require('../../src/modelutil');
 const Util = require('../composer/composermodelutility');
@@ -307,11 +308,20 @@ describe('JSONGenerator', () => {
             jsonGenerator.getRelationshipText(relationshipDeclaration1, relationship).should.equal('resource:org.foo@1.0.0.AnotherAsset#DOGE_1');
         });
 
-        it('should throw an error for a resource if not permitted', () => {
+        it('should throw a ValidationException for a resource if not permitted', () => {
             let resource1 = factory.newResource('org.acme@1.0.0', 'SimpleAssetCircleArray', 'DOGE_1');
             (() => {
                 jsonGenerator.getRelationshipText(relationshipDeclaration1, resource1);
-            }).should.throw(/Did not find a relationship/);
+            }).should.throw(ValidationException, /Did not find a relationship for org\.acme@1\.0\.0\.MyAsset1 found resource:org\.acme@1\.0\.0\.SimpleAssetCircleArray#DOGE_1/);
+        });
+
+        it('should throw a ValidationException for a cross-realm duck-typed resource if not permitted', () => {
+            const duckResource = Object.create(null);
+            duckResource.isResource = () => true;
+            duckResource.toURI = () => 'resource:org.acme@1.0.0.MyAsset1#DOGE_1';
+            (() => {
+                jsonGenerator.getRelationshipText(relationshipDeclaration1, duckResource);
+            }).should.throw(ValidationException, /Did not find a relationship for org\.acme@1\.0\.0\.MyAsset1 found resource:org\.acme@1\.0\.0\.MyAsset1#DOGE_1/);
         });
 
         it('should return a relationship string for a resource if permitted', () => {
