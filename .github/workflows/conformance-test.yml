@@ -47,5 +47,4 @@ jobs:
           PARSER_PATH: ${{ github.workspace }}/packages/concerto-cto/dist/index.js
           MODELFILE_PATH: ${{ github.workspace }}/packages/concerto-core/dist/index.js
           MODELMANAGER_PATH: ${{ github.workspace }}/packages/concerto-core/dist/index.js
-        run: npm test
-        
+        run: npm test        
