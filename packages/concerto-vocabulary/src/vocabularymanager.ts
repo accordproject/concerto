@@ -88,7 +88,7 @@ class VocabularyManager {
      * @param {string} locale the BCP-47 locale identifier
      */
     removeVocabulary(namespace: string, locale: string) {
-        delete this.vocabularies[`${namespace}/${locale}`];
+        delete this.vocabularies[`${namespace}/${locale.toLowerCase()}`];
     }
 
     /**
@@ -134,7 +134,7 @@ class VocabularyManager {
      * @returns {Vocabulary} the most specific vocabulary, or null
      */
     static findVocabulary(requestedLocale: string, vocabularies: Vocabulary[], options?: any): Vocabulary | null {
-        let locale = requestedLocale;
+        let locale = requestedLocale.toLowerCase();
         let done = false;
         do {
             const voc = vocabularies.find(v => v.getLocale() === locale);
@@ -193,7 +193,8 @@ class VocabularyManager {
      * @returns {Vocabulary[]} the array of vocabularies
      */
     getVocabulariesForLocale(locale: string): Vocabulary[] {
-        return Object.values(this.vocabularies).filter(v => v.getLocale() === locale.toLowerCase());
+        const loc = locale.toLowerCase();
+        return Object.values(this.vocabularies).filter(v => v.getLocale() === loc);
     }
 
     /**
