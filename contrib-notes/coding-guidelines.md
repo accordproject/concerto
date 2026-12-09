@@ -101,16 +101,16 @@ Our current test suites make use of:
 
  - [Mocha](https://mochajs.org/)
  - [Chai](http://chaijs.com/)
- - [Karma](https://karma-runner.github.io/1.0/index.html)
- - [Jasmine](https://jasmine.github.io/)
+ - [Jest](https://jestjs.io/)
+ - [Vitest](https://vitest.dev/)
  - [Istanbul](https://gotwarlost.github.io/istanbul/)
 
 ### Unit Test Framework Using Mocha
 
 Concerto requires that all code added to the project is provided with unit tests. These tests operate inside a test framework called [mocha](https://mochajs.org/) which controls their execution. Mocha is triggered every time code is pushed to either a user's repository or the Concerto repository.
 
-### Unit Test Framework using Karma and Jasmine
-The default configuration is set to target the Chrome browser, and this is the target browser during the build process. Unit tests should rigorously test controller files and where appropriate inspect the view to ensure that mapped logic is operating as expected.
+### Browser End-to-End Tests Using Playwright
+Browser end-to-end tests use [Playwright](https://playwright.dev/) with Chromium. Run them from the repository root with `npm run test:e2e`.
 
 ### Simplify writing tests using the chai assertion library, chai-things and sinon
 
