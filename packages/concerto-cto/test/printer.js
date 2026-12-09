@@ -336,4 +336,42 @@ describe('parser', () => {
 
         result.should.include('o Double value range=[0.0000001,1.0]');
     });
+    
+    it('Should escape quotes and backslashes in ObjectProperty default values', () => {
+        const metaModel = {
+            $class: `${MetaModelNamespace}.Model`,
+            namespace: 'org.acme@1.0.0',
+            declarations: [
+                {
+                    $class: `${MetaModelNamespace}.ConceptDeclaration`,
+                    name: 'Address',
+                    properties: [
+                        {
+                            $class: `${MetaModelNamespace}.StringProperty`,
+                            name: 'street',
+                        },
+                    ],
+                },
+                {
+                    $class: `${MetaModelNamespace}.ConceptDeclaration`,
+                    name: 'Person',
+                    properties: [
+                        {
+                            $class: `${MetaModelNamespace}.ObjectProperty`,
+                            name: 'address',
+                            type: {
+                                $class: `${MetaModelNamespace}.TypeIdentifier`,
+                                name: 'Address',
+                            },
+                            defaultValue: '123 "Main" \\ St',
+                        },
+                    ],
+                },
+            ],
+        };
+
+        const cto = Printer.toCTO(metaModel);
+        cto.should.include('o Address address default="123 \\"Main\\" \\\\ St"');
+        (() => Parser.parse(cto)).should.not.throw();
+    });
 });
