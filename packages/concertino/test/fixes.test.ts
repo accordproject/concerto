@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 
 import { ConcertinoConverter, convertToConcertino, convertToMetamodel } from '../src/';
+import { getInheritanceChain } from '../src/concertinoSerializer';
 import { getNamespace, getShortName } from '../src/names';
 import { checkSchema, isValid } from '../src/schema';
 import schema from '../src/spec/concertino.schema.json';
@@ -280,5 +281,139 @@ describe('converter fixes', () => {
         const metamodel = parsed('namespace t@1.0.0\n@Foo(String) @Bar(Integer[])\nconcept C { @Baz(DateTime) o String s }');
         const concertino = expectLosslessRoundTrip(metamodel);
         expect(concertino.declarations['t@1.0.0.C'].metadata).toStrictEqual({ Foo: [{ type: 'String' }], Bar: [{ type: 'Integer', isArray: true }] });
+    });
+
+    it('should preserve order and deduplicate extends for 4-level and 5-level inheritance declared top-down', () => {
+        const metamodel = resolved([[
+            'namespace h@1.0.0',
+            'concept A { o String a }',
+            'concept B extends A { o String b }',
+            'concept C extends B { o String c }',
+            'concept D extends C { o String d }',
+            'concept E extends D { o String e }',
+        ].join('\n')]);
+        const concertino = convertToConcertino(JSON.parse(JSON.stringify(metamodel)));
+        expect(isValid(concertino)).toBe(true);
+
+        const declB = concertino.declarations['h@1.0.0.B'] as any;
+        const declC = concertino.declarations['h@1.0.0.C'] as any;
+        const declD = concertino.declarations['h@1.0.0.D'] as any;
+        const declE = concertino.declarations['h@1.0.0.E'] as any;
+
+        expect(declB.extends).toStrictEqual(['h@1.0.0.A']);
+        expect(declC.extends).toStrictEqual(['h@1.0.0.B', 'h@1.0.0.A']);
+        expect(declD.extends).toStrictEqual(['h@1.0.0.C', 'h@1.0.0.B', 'h@1.0.0.A']);
+        expect(declE.extends).toStrictEqual(['h@1.0.0.D', 'h@1.0.0.C', 'h@1.0.0.B', 'h@1.0.0.A']);
+        expect(new Set(declE.extends).size).toBe(4);
+
+        expect(declD.properties.a.inheritedFrom).toBe('h@1.0.0.A');
+        expect(declD.properties.b.inheritedFrom).toBe('h@1.0.0.B');
+        expect(declD.properties.c.inheritedFrom).toBe('h@1.0.0.C');
+        expect(declD.properties.d.inheritedFrom).toBeUndefined();
+
+        expect(declE.properties.a.inheritedFrom).toBe('h@1.0.0.A');
+        expect(declE.properties.b.inheritedFrom).toBe('h@1.0.0.B');
+        expect(declE.properties.c.inheritedFrom).toBe('h@1.0.0.C');
+        expect(declE.properties.d.inheritedFrom).toBe('h@1.0.0.D');
+        expect(declE.properties.e.inheritedFrom).toBeUndefined();
+    });
+
+    it('should produce identical extends and properties for bottom-up and top-down 4-level chains with scalars', () => {
+        const topDownModel = resolved([[
+            'namespace h@1.0.0',
+            'scalar Tag extends String length=[1, 10]',
+            'concept A { o Tag tag }',
+            'concept B extends A { o String b }',
+            'concept C extends B { o String c }',
+            'concept D extends C { o String d }',
+        ].join('\n')]);
+        const bottomUpModel = resolved([[
+            'namespace h@1.0.0',
+            'concept D extends C { o String d }',
+            'concept C extends B { o String c }',
+            'concept B extends A { o String b }',
+            'concept A { o Tag tag }',
+            'scalar Tag extends String length=[1, 10]',
+        ].join('\n')]);
+
+        const topDown = convertToConcertino(JSON.parse(JSON.stringify(topDownModel)));
+        const bottomUp = convertToConcertino(JSON.parse(JSON.stringify(bottomUpModel)));
+
+        expect(isValid(topDown)).toBe(true);
+        expect(isValid(bottomUp)).toBe(true);
+
+        for (const fqn of ['h@1.0.0.A', 'h@1.0.0.B', 'h@1.0.0.C', 'h@1.0.0.D']) {
+            const topDecl = topDown.declarations[fqn] as any;
+            const botDecl = bottomUp.declarations[fqn] as any;
+            expect(botDecl.extends).toStrictEqual(topDecl.extends);
+            expect(botDecl.properties).toStrictEqual(topDecl.properties);
+        }
+
+        const topD = topDown.declarations['h@1.0.0.D'] as any;
+        expect(topD.properties.tag).toStrictEqual({
+            name: 'tag',
+            type: 'String',
+            scalarType: 'h@1.0.0.Tag',
+            length: [1, 10],
+            inheritedFrom: 'h@1.0.0.A',
+        });
+    });
+
+    it('should round-trip a 4-level inheritance model without duplicating inherited properties', () => {
+        const metamodel = resolved([[
+            'namespace h@1.0.0',
+            'concept A { o String a }',
+            'concept B extends A { o String b }',
+            'concept C extends B { o String c }',
+            'concept D extends C { o String d }',
+        ].join('\n')]);
+
+        const concertino = expectLosslessRoundTrip(metamodel);
+        expect(isValid(concertino)).toBe(true);
+
+        const back = convertToMetamodel(JSON.parse(JSON.stringify(concertino)));
+        const decls = (back.models[0].declarations || []) as any[];
+        const byName = Object.fromEntries(decls.map((d) => [d.name, d]));
+
+        expect(byName.B.superType).toStrictEqual({ $class: 'concerto.metamodel@1.0.0.TypeIdentifier', name: 'A', namespace: 'h@1.0.0' });
+        expect(byName.C.superType).toStrictEqual({ $class: 'concerto.metamodel@1.0.0.TypeIdentifier', name: 'B', namespace: 'h@1.0.0' });
+        expect(byName.D.superType).toStrictEqual({ $class: 'concerto.metamodel@1.0.0.TypeIdentifier', name: 'C', namespace: 'h@1.0.0' });
+
+        expect(byName.A.properties.map((p: any) => p.name)).toStrictEqual(['a']);
+        expect(byName.B.properties.map((p: any) => p.name)).toStrictEqual(['b']);
+        expect(byName.C.properties.map((p: any) => p.name)).toStrictEqual(['c']);
+        expect(byName.D.properties.map((p: any) => p.name)).toStrictEqual(['d']);
+    });
+
+    it('should handle pre-expanded parents and inheritance cycles in getInheritanceChain', () => {
+        const expandedConcertino: any = {
+            declarations: {
+                'ns.A': { type: 'ConceptDeclaration', properties: {} },
+                'ns.B': { type: 'ConceptDeclaration', extends: ['ns.A'], properties: {} },
+                'ns.C': { type: 'ConceptDeclaration', extends: ['ns.B', 'ns.A'], properties: {} },
+                'ns.D': { type: 'ConceptDeclaration', extends: ['ns.C'], properties: {} },
+            },
+            metadata: { concertinoVersion: '5.0.0', models: {} },
+        };
+        expect(getInheritanceChain(expandedConcertino.declarations['ns.D'], expandedConcertino)).toStrictEqual(['ns.C', 'ns.B', 'ns.A']);
+
+        const twoNodeCycle: any = {
+            declarations: {
+                'ns.A': { type: 'ConceptDeclaration', extends: ['ns.B'], properties: {} },
+                'ns.B': { type: 'ConceptDeclaration', extends: ['ns.A'], properties: {} },
+            },
+            metadata: { concertinoVersion: '5.0.0', models: {} },
+        };
+        expect(getInheritanceChain(twoNodeCycle.declarations['ns.A'], twoNodeCycle)).toStrictEqual(['ns.B']);
+
+        const threeNodeTailCycle: any = {
+            declarations: {
+                'ns.A': { type: 'ConceptDeclaration', extends: ['ns.B'], properties: {} },
+                'ns.B': { type: 'ConceptDeclaration', extends: ['ns.C'], properties: {} },
+                'ns.C': { type: 'ConceptDeclaration', extends: ['ns.B'], properties: {} },
+            },
+            metadata: { concertinoVersion: '5.0.0', models: {} },
+        };
+        expect(getInheritanceChain(threeNodeTailCycle.declarations['ns.A'], threeNodeTailCycle)).toStrictEqual(['ns.B', 'ns.C']);
     });
 });
