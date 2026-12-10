@@ -16,7 +16,7 @@
     "pretest": "npm-run-all lint",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "jest",
+    "test": "jest --coverage",
     "test:watch": "jest --watchAll",
     "build:esm": "node ../../scripts/build-esm.js"
   },
