@@ -1012,7 +1012,7 @@ AssetDeclaration
       };
       if (classExtension) {
         if (classExtension.name === id.name) {
-            throw new Error(`The asset "${id.name}" cannot extend itself.`);
+            error(`The asset "${id.name}" cannot extend itself.`);
         }
         result.superType = classExtension;
       }
@@ -1038,7 +1038,7 @@ ParticipantDeclaration
       };
       if (classExtension) {
         if (classExtension.name === id.name) {
-          throw new Error(`The participant "${id.name}" cannot extend itself.`);
+          error(`The participant "${id.name}" cannot extend itself.`);
         }
         result.superType = classExtension;
       }
@@ -1064,7 +1064,7 @@ TransactionDeclaration
       };
       if (classExtension) {
         if (classExtension.name === id.name) {
-          throw new Error(`The transaction "${id.name}" cannot extend itself.`);
+          error(`The transaction "${id.name}" cannot extend itself.`);
         }
         result.superType = classExtension;
       }
@@ -1090,7 +1090,7 @@ EventDeclaration
       };
       if (classExtension) {
         if (classExtension.name === id.name) {
-          throw new Error(`The event "${id.name}" cannot extend itself.`);
+          error(`The event "${id.name}" cannot extend itself.`);
         }
         result.superType = classExtension;
       }
@@ -1116,7 +1116,7 @@ ConceptDeclaration
       };
       if (classExtension) {
         if (classExtension.name === id.name) {
-          throw new Error(`The concept "${id.name}" cannot extend itself.`);
+          error(`The concept "${id.name}" cannot extend itself.`);
         }
         result.superType = classExtension;
       }
@@ -1857,7 +1857,7 @@ ImportTypes
 AliasedIdentifier
     = name:$Identifier _ $AsToken _ aliasedName:$Identifier{
       if(isPrimitiveType(aliasedName)){
-        throw new Error(`A type cannot be aliased to a Primitive type, here "${name}" is being aliased as "${aliasedName}".`);
+        error(`A type cannot be aliased to a Primitive type, here "${name}" is being aliased as "${aliasedName}".`);
       }
       return {
         "$class":"concerto.metamodel@1.0.0.AliasedType",
