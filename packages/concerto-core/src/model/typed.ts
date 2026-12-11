@@ -154,7 +154,7 @@ class Typed {
                 defaultValue = field.getDefaultValue();
                 type = field.getType();
             }
-            if (!Util.isNull(defaultValue)) {
+            if (!Util.isNull(defaultValue) && !field.isArray()) {
                 if (type === 'String') {
                     this.setPropertyValue(field.getName(), defaultValue);
                 } else if (type === 'Integer') {
