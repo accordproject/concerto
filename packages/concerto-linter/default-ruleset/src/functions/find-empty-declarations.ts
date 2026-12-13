@@ -17,10 +17,14 @@ import type { IFunction, IFunctionResult } from '@stoplight/spectral-core';
 interface Declaration {
     name: string;
     properties?: unknown[];
+    superType?: {
+        name?: string;
+    };
 }
 
 /**
  * Finds and reports empty Concerto Declarations (i.e., declarations with no properties).
+ * Declarations that extend a supertype inherit its properties and are not considered empty.
  *
  * @param {unknown} targetVal The AST node to check, expected to be a Concerto Declaration object.
  * @returns {IFunctionResult[]} An array of results indicating declarations that are empty.
@@ -36,13 +40,18 @@ export const findEmptyDeclarations: IFunction = (
         throw new Error('Value must be a valid AST object for a Concerto Declaration.');
     }
 
+    const declaration = targetVal as Declaration;
+
     // Ensure targetVal is a Declaration with a 'properties' field (not a scalar)
-    if (!(targetVal as Declaration).properties)
-    {
+    if (!declaration.properties) {
         return results;
     }
 
-    const declaration = targetVal as Declaration;
+    // Declarations extending a supertype inherit its properties (including across imports)
+    if (declaration.superType && typeof declaration.superType.name === 'string') {
+        return results;
+    }
+
     const properties = declaration.properties;
 
     // If 'properties' is missing, not an array, or empty, report an error
