@@ -170,6 +170,10 @@ describe('ValueGenerator', function() {
     });
 
     describe('SampleValueGenerator', function() {
+        it('getString should return an empty string when length is constrained to zero', function() {
+            const output = ValueGeneratorFactory.sample().getString(0, 0);
+            expect(output).to.equal('');
+        });
         it('getEnum should return one of the input values', function() {
             const inputs = ['One', 'Two', 'Three'];
             const output = ValueGeneratorFactory.sample().getEnum(inputs);

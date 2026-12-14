@@ -133,7 +133,7 @@ const generateString = (seedString, minLength, maxLength, stringGenFunc) => {
 const getString = (minLength, maxLength) => {
     let stringValue = generateSentence();
 
-    if (minLength || maxLength) {
+      if (minLength !== undefined || maxLength !== undefined) {
         stringValue = generateString(stringValue, minLength, maxLength, () => generateSentence());
     }
     return stringValue;
