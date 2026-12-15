@@ -1533,6 +1533,22 @@ describe('Serializer', () => {
             }).should.throw(/Expected Type of DateTime/);
         });
 
+        it('should reject DateTime values that are not real calendar dates or times', () => {
+            (() => {
+                typeSerializer.fromJSON({
+                    $class: 'org.acme.types@1.0.0.Container',
+                    dateMap: { k: '2023-02-30T00:00:00.000Z' }
+                });
+            }).should.throw(/Expected Type of DateTime but found '2023-02-30T00:00:00.000Z'/);
+
+            (() => {
+                typeSerializer.fromJSON({
+                    $class: 'org.acme.types@1.0.0.Container',
+                    dateMap: { k: '2023-01-01T25:00:00.000Z' }
+                });
+            }).should.throw(/Expected Type of DateTime but found '2023-01-01T25:00:00.000Z'/);
+        });
+
         it('should unwrap scalar value slot even when key is not a scalar', () => {
             const valid = typeSerializer.fromJSON({
                 $class: 'org.acme.types@1.0.0.Container',
