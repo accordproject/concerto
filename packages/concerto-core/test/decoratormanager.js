@@ -625,6 +625,42 @@ describe('DecoratorManager', () => {
             }).to.throw('Duplicate decorator Hide');
         });
 
+        it('should throw IllegalModelException for a duplicate decorator when location metadata is present', async function() {
+            // With skipLocationNodes: false the decorated AST carries a
+            // location object; the duplicate-decorator error must still be
+            // an IllegalModelException, not a TypeError (see #1716).
+            const testModelManager = new ModelManager({skipLocationNodes: false});
+            testModelManager.addCTOModel('namespace org.acme@1.0.0\n@Foo\nconcept A { o String x }', 'a.cto');
+
+            const dcs = {
+                $class: 'org.accordproject.decoratorcommands@0.4.0.DecoratorCommandSet',
+                name: 'test',
+                version: '1.0.0',
+                commands: [{
+                    $class: 'org.accordproject.decoratorcommands@0.4.0.Command',
+                    type: 'APPEND',
+                    target: {
+                        $class: 'org.accordproject.decoratorcommands@0.4.0.CommandTarget',
+                        namespace: 'org.acme@1.0.0',
+                        declaration: 'A',
+                    },
+                    decorator: {
+                        $class: 'concerto.metamodel@1.0.0.Decorator',
+                        name: 'Foo',
+                    },
+                }],
+            };
+            let caught = null;
+            try {
+                DecoratorManager.decorateModels(testModelManager, dcs);
+            } catch (e) {
+                caught = e;
+            }
+            chai.expect(caught).to.not.be.null;
+            chai.expect(caught.constructor.name).to.equal('IllegalModelException');
+            chai.expect(caught.message).to.include('Duplicate decorator Foo');
+        });
+
         it('should not decorate declarations when command target has no targeting fields', async function() {
             const testModelManager = new ModelManager();
             const modelText = fs.readFileSync(path.join(__dirname,'/data/decoratorcommands/test.cto'), 'utf-8');
