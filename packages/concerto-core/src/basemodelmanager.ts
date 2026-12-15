@@ -294,10 +294,10 @@ class BaseModelManager {
         } catch (err: unknown) {
             const error = err as Error;
             throw new MetamodelException(error.message);
-        }
-
-        if (!alreadyHasMetamodel) {
-            this.deleteModelFile(MetaModelNamespace);
+        } finally {
+            if (!alreadyHasMetamodel) {
+                this.deleteModelFile(MetaModelNamespace);
+            }
         }
     }
 
