@@ -1,0 +1,8 @@
+namespace org.accordproject.concerto.test@1.2.3
+
+import org.accordproject.concerto.test.other@3.0.0.{ Code }
+
+map Thing {
+    o Code
+    o String
+}
