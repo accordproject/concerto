@@ -727,3 +727,78 @@ describe('Serializer', () => {
     });
 
 });
+
+describe('Serializer DateTime default values', () => {
+    const ns = 'org.dates@1.0.0';
+    const value = '2024-05-01T00:00:00.000Z';
+    const load = model => {
+        const modelManager = new ModelManager({ strict: true });
+        modelManager.addCTOModel(`namespace ${ns}\n${model}`);
+        const factory = new Factory(modelManager);
+        return { factory, serializer: new Serializer(factory, modelManager) };
+    };
+
+    // one case for each place where fromJSON creates an instance
+    const cases = {
+        'a concept': { type: 'C', json: d => d, read: r => r.d },
+        'an asset': { type: 'A', json: d => ({ id: '1', ...d }), read: r => r.d },
+        'a transaction': { type: 'T', json: d => d, read: r => r.d },
+        'an event': { type: 'E', json: d => d, read: r => r.d },
+        'a nested concept': { type: 'Holder', json: d => ({ c: { $class: `${ns}.C`, ...d } }), read: r => r.c.d },
+        'a nested identified concept': { type: 'Holder', json: d => ({ i: { $class: `${ns}.I`, id: '1', ...d } }), read: r => r.i.d },
+        'a map value': { type: 'Holder', json: d => ({ m: { k: { $class: `${ns}.C`, ...d } } }), read: r => r.m.get('k').d },
+        'a resource given for a relationship': { type: 'Holder', json: d => ({ a: { $class: `${ns}.A`, id: '1', ...d } }), read: r => r.a.d },
+        'a scalar field': { type: 'S', json: d => d, read: r => r.d },
+    };
+    const options = { acceptResourcesForRelationships: true, validate: false };
+
+    Object.entries(cases).forEach(([name, { type, json, read }]) => {
+        const { serializer } = load(`
+            scalar BadDate extends DateTime default="FOO"
+            concept C { o DateTime d default="FOO" }
+            concept I identified by id { o String id o DateTime d default="FOO" }
+            asset A identified by id { o String id o DateTime d default="FOO" }
+            transaction T { o DateTime d default="FOO" }
+            event E { o DateTime d default="FOO" }
+            concept S { o BadDate d }
+            map M { o String o C }
+            concept Holder { o C c optional o I i optional o M m optional --> A a optional }
+        `);
+        const populate = d => serializer.fromJSON({ $class: `${ns}.${type}`, ...json(d) }, options);
+
+        it(`should not check a bad default which the JSON replaces, for ${name}`, () => {
+            read(populate({ d: value })).toISOString().should.equal(value);
+        });
+
+        it(`should reject a bad default which is used, for ${name}`, () => {
+            (() => populate({})).should.throw(ValidationException, /Invalid default value 'FOO' for DateTime field/);
+            (() => populate({ d: null })).should.throw(ValidationException, /Invalid default value 'FOO'/);
+        });
+    });
+
+    ['FOO', '', '2024-05-01', '2008-09-15T15:53:00', '2024-02-30T00:00:00Z', '2024-01-01T24:00:00Z'].forEach(bad => {
+        it(`should reject the default '${bad}' when it is applied`, () => {
+            const { factory, serializer } = load(`concept C { o DateTime d default="${bad}" }`);
+            (() => factory.newConcept(ns, 'C')).should.throw(ValidationException, /Invalid default value/);
+            (() => serializer.fromJSON({ $class: `${ns}.C` })).should.throw(ValidationException, /Invalid default value/);
+        });
+    });
+
+    it('should apply a fully qualified default', () => {
+        const { factory, serializer } = load('concept C { o DateTime d default="2024-05-01T05:30:00+05:30" }');
+        factory.newConcept(ns, 'C').d.toISOString().should.equal(value);
+        serializer.fromJSON({ $class: `${ns}.C` }).d.toISOString().should.equal(value);
+    });
+
+    it('should accept an unqualified default only when strictQualifiedDateTimes is false', () => {
+        const { serializer } = load('concept C { o DateTime d default="2008-09-15T15:53:00" }');
+        const resource = serializer.fromJSON({ $class: `${ns}.C` }, { strictQualifiedDateTimes: false });
+        resource.d.toISOString().should.equal('2008-09-15T15:53:00.000Z');
+    });
+
+    it('should reject an unparseable default when strictQualifiedDateTimes is false', () => {
+        const { serializer } = load('concept C { o DateTime d default="FOO" }');
+        (() => serializer.fromJSON({ $class: `${ns}.C` }, { strictQualifiedDateTimes: false }))
+            .should.throw(ValidationException, /Invalid default value 'FOO'/);
+    });
+});

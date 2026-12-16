@@ -18,7 +18,8 @@ import Relationship from '../model/relationship';
 import ModelUtil from '../modelutil';
 import ValidationException from './validationexception';
 import dayjs from '../dayjs-setup';
-import { isValidDateTime } from '../datetimeutil';
+import { checkStrictDateTime } from '../datetimeutil';
+import { POPULATION } from '../model/typed';
 import type Factory from '../factory';
 import type BaseModelManager from '../basemodelmanager';
 import type Declaration from '../introspect/declaration';
@@ -132,6 +133,17 @@ class JSONPopulator {
         if (process.env.TZ){
             debug(`Environment variable 'TZ' is set to '${process.env.TZ}', this can cause unexpected behaviour when using unqualified date time formats.`);
         }
+    }
+
+    /**
+     * Factory options for an instance that is about to be populated from JSON, so
+     * that a DateTime default the JSON replaces is neither applied nor checked.
+     * @param {Object} json - the JSON that will populate the instance
+     * @return {Object} the factory options
+     * @private
+     */
+    factoryOptions(json) {
+        return { [POPULATION]: { json, strict: this.strictQualifiedDateTimes } };
     }
 
     /**
@@ -267,7 +279,7 @@ class JSONPopulator {
         // if its a ClassDeclaration, populate the Concept.
         if (decl?.isClassDeclaration()) {
             let subResource = parameters.factory.newConcept(decl.getNamespace(),
-                decl.getName(), decl.getIdentifierFieldName() );
+                decl.getName(), decl.getIdentifierFieldName(), this.factoryOptions(value));
 
             parameters.jsonStack.push(value);
             parameters.resourceStack.push(subResource);
@@ -339,11 +351,11 @@ class JSONPopulator {
                 // if this is identifiable, then we create a resource
                 if (declaration.isIdentified()) {
                     subResource = parameters.factory.newResource(declaration.getNamespace(),
-                        declaration.getName(), jsonItem[declaration.getIdentifierFieldName()] );
+                        declaration.getName(), jsonItem[declaration.getIdentifierFieldName()], this.factoryOptions(jsonItem));
                 } else {
                     // otherwise we create a concept
                     subResource = parameters.factory.newConcept(declaration.getNamespace(),
-                        declaration.getName());
+                        declaration.getName(), undefined, this.factoryOptions(jsonItem));
                 }
                 parameters.resourceStack.push(subResource);
             }
@@ -379,17 +391,13 @@ class JSONPopulator {
             } else if (!this.strictQualifiedDateTimes){
                 result = dayjs.utc(json).utcOffset(this.utcOffset);
             } else if (this.strictQualifiedDateTimes){
-                const match = json.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)(Z|[+-]\d{2}:\d{2})$/);
-                if (match) {
-                    const second = match[6].split('.')[0];
-                    if (isValidDateTime(match[1], match[2], match[3], match[4], match[5], second, match[7])) {
-                        result = dayjs.utc(json);
-                    } else {
-                        throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\` (${json} is not a valid date-time)`);
-                    }
-                } else {
+                const check = checkStrictDateTime(json);
+                if (check === null) {
                     throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\` with format YYYY-MM-DDTHH:mm:ss[Z]`);
+                } else if (!check) {
+                    throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\` (${json} is not a valid date-time)`);
                 }
+                result = dayjs.utc(json);
             }
             if (!result || !result.isValid()) {
                 throw new ValidationException(`Expected value at path \`${path}\` to be of type \`${field.getType()}\``);
@@ -473,7 +481,7 @@ class JSONPopulator {
 
             // create a new instance, using the identifier field name as the ID.
             let subResource = parameters.factory.newResource(classDeclaration.getNamespace(),
-                classDeclaration.getName(), jsonObjAsObject[classDeclaration.getIdentifierFieldName()] );
+                classDeclaration.getName(), jsonObjAsObject[classDeclaration.getIdentifierFieldName()], this.factoryOptions(jsonObjAsObject));
             parameters.jsonStack.push(jsonObjAsObject);
             parameters.resourceStack.push(subResource);
             classDeclaration.accept(this, parameters);
