@@ -940,6 +940,17 @@ describe('Serializer', () => {
             }).should.throw('Model violation in org.acme.sample@1.0.0.Appointment. Expected Type of DateTime but found \'BAD-DATE-28T01:02:03Z\' instead.');
         });
 
+        it('should throw if an impossible date is provided as a Map key, where Key Type DateTime is expected', () => {
+            let concept = factory.newConcept('org.acme.sample@1.0.0', 'Concepts');
+
+            concept.appointment = new Map();
+            concept.appointment.set('2023-02-30T01:02:03Z', 'Lorem');
+
+            (() => {
+                serializer.toJSON(concept);
+            }).should.throw('Model violation in org.acme.sample@1.0.0.Appointment. Expected Type of DateTime but found \'2023-02-30T01:02:03Z\' instead.');
+        });
+
         it('should throw if bad Key value is provided for Map, where Key Type String is expected', () => {
             let concept = factory.newConcept('org.acme.sample@1.0.0', 'Concepts');
 
@@ -1534,19 +1545,34 @@ describe('Serializer', () => {
         });
 
         it('should reject DateTime values that are not real calendar dates or times', () => {
-            (() => {
-                typeSerializer.fromJSON({
-                    $class: 'org.acme.types@1.0.0.Container',
-                    dateMap: { k: '2023-02-30T00:00:00.000Z' }
-                });
-            }).should.throw(/Expected Type of DateTime but found '2023-02-30T00:00:00.000Z'/);
+            [
+                '2023-02-30T00:00:00.000Z',
+                '2023-01-01T25:00:00',
+                '2023-01-01 25:00:00',
+                '2023-01-01t25:00:00',
+                '2023-01-01T25',
+                '2023-2-30',
+                '2023/02/30',
+                '20230230',
+                ' 2023-02-30',
+            ].forEach(value => {
+                (() => {
+                    typeSerializer.fromJSON({
+                        $class: 'org.acme.types@1.0.0.Container',
+                        dateMap: { k: value }
+                    });
+                }).should.throw(`Expected Type of DateTime but found '${value}'`);
+            });
+        });
 
-            (() => {
-                typeSerializer.fromJSON({
+        it('should still accept valid DateTime values without a time or offset', () => {
+            ['2023-02-28', '2024-02-29T12:30', '2023-01-01 23:59:59', '2023-01-01T10:00:00+05:30'].forEach(value => {
+                const valid = typeSerializer.fromJSON({
                     $class: 'org.acme.types@1.0.0.Container',
-                    dateMap: { k: '2023-01-01T25:00:00.000Z' }
+                    dateMap: { k: value }
                 });
-            }).should.throw(/Expected Type of DateTime but found '2023-01-01T25:00:00.000Z'/);
+                valid.dateMap.get('k').should.equal(value);
+            });
         });
 
         it('should unwrap scalar value slot even when key is not a scalar', () => {

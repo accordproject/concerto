@@ -25,7 +25,8 @@ import { isValidDateTime } from '../datetimeutil';
 /**
  * Returns true if the value is a date-time string naming a real calendar date
  * and time. dayjs alone rolls impossible values over (2023-02-30 becomes
- * 2023-03-02), so the date and time parts are also range-checked.
+ * 2023-03-02) and accepts loose shapes such as 2023/02/30, so the value must
+ * be an ISO-8601 date or date-time and its parts are range-checked.
  * @param {*} value - the value to check
  * @return {boolean} true if the value is a valid date-time string
  * @private
@@ -34,11 +35,8 @@ function isValidDateTimeString(value: unknown): boolean {
     if (typeof value !== 'string' || !dayjs.utc(value).isValid()) {
         return false;
     }
-    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?/);
-    if (match) {
-        return isValidDateTime(match[1], match[2], match[3], match[4] ?? '0', match[5] ?? '0', match[6] ?? '0');
-    }
-    return true;
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i);
+    return !!match && isValidDateTime(match[1], match[2], match[3], match[4] ?? '0', match[5] ?? '0', match[6] ?? '0');
 }
 
 // Types needed for TypeScript generation.
