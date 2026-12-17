@@ -75,10 +75,12 @@ class StringValidator extends Validator{
 
         if (validator) {
             try {
-                // ScalarDeclarations have no parent, so the custom RegExp option
-                // is only picked up for properties
-                const parent = 'getParent' in field ? field.getParent() : undefined;
-                const CustomRegExp = (parent?.getModelFile()?.getModelManager()?.options?.regExp || RegExp) as typeof RegExp;
+                // Properties get their model file through their parent declaration,
+                // while scalar declarations own their model file directly.
+                const modelFile = 'getParent' in field
+                    ? field.getParent()?.getModelFile()
+                    : field.getModelFile();
+                const CustomRegExp = (modelFile?.getModelManager()?.options?.regExp || RegExp) as typeof RegExp;
                 this.regex = new CustomRegExp(validator.pattern, validator.flags);
             }
             catch (exception) {

@@ -215,6 +215,26 @@ describe('ModelManager', () => {
             return serializer.toJSON(object, { utcOffset: 0 });
         });
 
+        it('should apply the alternative RegExp option to scalar validators', () => {
+            /** A custom RegExp class used to verify the configured engine. */
+            class CustomRegExp extends RegExp {}
+            const modelManagerWithOptions = new ModelManager({ regExp: CustomRegExp });
+            Util.addComposerModel(modelManagerWithOptions);
+
+            modelManagerWithOptions.addCTOModel(`namespace org.acme@1.0.0
+        scalar SafeText extends String regex=/^[a-z]+$/
+        concept Bar {
+            o SafeText scalar
+            o String property regex=/^[a-z]+$/
+        }`, 'internal.cto', true);
+
+            const scalar = modelManagerWithOptions.getType('org.acme@1.0.0.SafeText');
+            const bar = modelManagerWithOptions.getType('org.acme@1.0.0.Bar');
+
+            scalar.getValidator().getRegex().should.be.instanceOf(CustomRegExp);
+            bar.getProperty('property').getValidator().getRegex().should.be.instanceOf(CustomRegExp);
+        });
+
         it('should return error for duplicate namespaces for a string', () => {
             modelManager.addCTOModel(modelBase);
             let mf1 = sinon.createStubInstance(ModelFile);

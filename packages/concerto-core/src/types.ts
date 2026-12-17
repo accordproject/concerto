@@ -25,6 +25,7 @@ import type { EmptyValueGenerator } from './serializer/valuegenerator';
 /* eslint-enable no-unused-vars */
 
 export interface ModelManagerOptions {
+    /** Alternative regular expression engine for property and scalar string validators. */
     regExp?: RegExp;
     metamodelValidation?: boolean;
     addMetamodel?: boolean;
