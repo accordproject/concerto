@@ -108,6 +108,7 @@ class BaseModelManager {
      * @param {object} [options.decoratorValidation] - the decorator validation configuration
      * @param {string} [options.decoratorValidation.missingDecorator] - the validation log level for missingDecorator decorators: off, warning, error
      * @param {string} [options.decoratorValidation.invalidDecorator] - the validation log level for invalidDecorator decorators: off, warning, error
+     * @param {DecoratorFactory[]} [options.decoratorFactories] - decorator factories to register before any model is added. The array is copied; use addDecoratorFactory to add more later.
      * @param {*} [processFile] - how to obtain a concerto AST from an input to the model manager
     */
     constructor(options?: ModelManagerOptions, processFile?: (fileName: string | null, modelInput: string | unknown) => ModelFileSource) {
@@ -115,7 +116,7 @@ class BaseModelManager {
         this.modelFiles = {};
         this.factory = new Factory(this);
         this.serializer = new Serializer(this.factory, this, options);
-        this.decoratorFactories = [];
+        this.decoratorFactories = options?.decoratorFactories ? [...options.decoratorFactories] : [];
         this.options = options;
         this.addDecoratorModel();
         this.addRootModel();
@@ -772,6 +773,9 @@ class BaseModelManager {
 
     /**
      * Add a decorator factory to this model manager.
+     * Decorators are built when a model file is created, so the factory only applies
+     * to model files added after this call. To apply a factory to every model, pass it
+     * in the decoratorFactories option of the constructor instead.
      * @param {DecoratorFactory} factory The decorator factory to add to this model manager.
      */
     addDecoratorFactory(factory) {
@@ -907,7 +911,10 @@ class BaseModelManager {
      * @returns {BaseModelManager} - the filtered ModelManager
      */
     filter(predicate, options?){
-        const modelManager = new BaseModelManager({...this.options}, this.processFile);
+        const modelManager = new BaseModelManager({
+            ...this.options,
+            decoratorFactories: [...this.getDecoratorFactories()]
+        }, this.processFile);
         const filteredModels: ModelFileInstance[] = [];
 
         for (const modelFile of Object.values(this.modelFiles) as ModelFileInstance[]) {

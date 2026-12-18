@@ -97,7 +97,12 @@ class Decorated {
         if(this.ast.decorators) {
             const modelFile = this.getModelFile();
             const factories = modelFile.getModelManager()?.getDecoratorFactories();
-            const hasFactories = factories && factories.length > 0;
+            // Decorator factories apply to user models only, never to Concerto's
+            // own system models. A model file's own decorators are processed
+            // before its namespace is set, so read the namespace from the AST.
+            const namespace: string | undefined = modelFile.getNamespace() ?? (modelFile.ast as { namespace?: string } | undefined)?.namespace;
+            const isSystemModel = namespace === 'concerto' || !!namespace?.startsWith('concerto@');
+            const hasFactories = !isSystemModel && factories && factories.length > 0;
             for(let n=0; n < this.ast.decorators.length; n++ ) {
                 let thing = this.ast.decorators[n];
 

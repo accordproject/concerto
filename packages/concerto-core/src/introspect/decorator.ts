@@ -63,10 +63,14 @@ class Decorator {
     }
 
     /**
-    * Handles a validation error, logging and throwing as required
+    * Handles a validation error, logging and throwing as required.
+    * Subclasses can call this from {@link Decorator#validate} so that their own
+    * errors respect the model manager's `decoratorValidation` options: the error
+    * is dispatched to the logger at the given level, and an
+    * IllegalModelException is thrown when the level is `'error'`.
     * @param {string} level the log level
     * @param {string | Error} err the message to log, or the error that was caught
-    * @private
+    * @throws {IllegalModelException} if the level is 'error'
     */
     handleError(level: string | undefined, err: string | Error): void {
         Logger.dispatch(level as string, err);
@@ -123,11 +127,31 @@ class Decorator {
     }
 
     /**
-     * Validate the decorator
+     * Validate the decorator.
+     *
+     * This is the extension point for decorators built by a
+     * {@link DecoratorFactory}. The default implementation calls
+     * {@link Decorator#validateAgainstDecoratorDeclaration}, which checks the
+     * decorator against the concept that declares it. A subclass can override
+     * this method to add its own rules, and choose whether to call
+     * `super.validate()` or `validateAgainstDecoratorDeclaration()` as well.
+     * Report errors with {@link Decorator#handleError} so they respect the model
+     * manager's `decoratorValidation` options.
      * @throws {IllegalModelException}
-     * @private
      */
-    validate() {
+    validate(): void {
+        this.validateAgainstDecoratorDeclaration();
+    }
+
+    /**
+     * Validate the decorator against the concept that declares it: check that
+     * the decorator's type resolves, and that its arguments match the
+     * properties of that concept. Errors are reported according to the model
+     * manager's `decoratorValidation` options.
+     * @throws {IllegalModelException}
+     * @protected
+     */
+    protected validateAgainstDecoratorDeclaration(): void {
         const mf = this.getParent().getModelFile();
         // ModelFile decorators have no fully qualified name, hence the optional call
         const parent = this.getParent() as Decorated & { getFullyQualifiedName?(): string };
