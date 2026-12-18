@@ -60,8 +60,23 @@ describe('Writer', function () {
             should.exist(writer);
             writer.writeLine(1,'Hello World');
             writer.buffer.should.equal('   Hello World\n');
-            writer.linesWritten.should.equal(5);
+            writer.linesWritten.should.equal(1);
             writer.getBuffer().should.equal('   Hello World\n');
+        });
+
+        it('counts one line per call, whatever the indentation', function() {
+            let writer = new Writer();
+            writer.writeLine(0,'a');
+            writer.writeLine(3,'b');
+            writer.writeLine(1,'c');
+            writer.getLineCount().should.equal(3);
+        });
+
+        it('counts the same as writeBeforeLine for the same line', function() {
+            let writer = new Writer();
+            writer.writeBeforeLine(2,'Hello World');
+            writer.writeLine(2,'Hello World');
+            writer.getLineCount().should.equal(2);
         });
     });
     describe('#writeIndented', function() {
@@ -70,8 +85,16 @@ describe('Writer', function () {
             should.exist(writer);
             writer.writeIndented(1,'Hello World');
 
-            writer.linesWritten.should.equal(2);
+            writer.linesWritten.should.equal(1);
             writer.getBuffer().should.equal('   Hello World');
+        });
+
+        it('counts a line once when writeLine finishes it', function() {
+            let writer = new Writer();
+            writer.writeIndented(1,'Hello');
+            writer.writeLine(0,' World');
+            writer.getBuffer().should.equal('   Hello World\n');
+            writer.getLineCount().should.equal(1);
         });
     });
 
@@ -85,5 +108,50 @@ describe('Writer', function () {
 
         });
 
+        it('does not count empty text as a line', ()=>{
+            let writer = new Writer();
+            writer.write('');
+            writer.getLineCount().should.equal(0);
+        });
+
+        it('counts text without a newline as one line, however many writes it takes', ()=>{
+            let writer = new Writer();
+            writer.write('Hel');
+            writer.write('lo');
+            writer.getLineCount().should.equal(1);
+            writer.write('\n');
+            writer.getLineCount().should.equal(1);
+        });
+
+        it('counts empty lines', ()=>{
+            let writer = new Writer();
+            writer.write('\n\n');
+            writer.getLineCount().should.equal(2);
+        });
+
+        it('counts each line in the text', ()=>{
+            let writer = new Writer();
+            writer.write('a\nb\nc\n');
+            writer.getLineCount().should.equal(3);
+            writer.write('d');
+            writer.getLineCount().should.equal(4);
+        });
+
+        it('counts \\r\\n as a single newline and handles mixed line endings', ()=>{
+            let writer = new Writer();
+            writer.write('a\r\nb\rc\n');
+            writer.getLineCount().should.equal(3);
+        });
+    });
+
+    describe('#clearBuffer', ()=>{
+        it('resets the line count', ()=>{
+            let writer = new Writer();
+            writer.writeLine(1,'Hello World');
+            writer.writeBeforeLine(1,'Hello World');
+            writer.clearBuffer();
+            writer.getLineCount().should.equal(0);
+            writer.getBuffer().should.equal('');
+        });
     });
 });
