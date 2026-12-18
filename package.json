@@ -41,9 +41,9 @@
   "version": "5.0.0",
   "private": true,
   "scripts": {
-    "coverage": "node ./scripts/coverage.js \"packages/concerto-*\" && nyc report -t coverage --cwd . --report-dir coverage --reporter=lcov && cat ./coverage/lcov.info",
+    "coverage": "node ./scripts/coverage.js \"packages/concerto-*\" \"packages/concerto-linter/default-ruleset\" && nyc report -t coverage --cwd . --report-dir coverage --reporter=lcov --reporter=text-lcov",
     "pretest": "npm run licchk",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && node --test scripts/coverage.test.js",
     "test:esm": "node ./scripts/smoke-esm.mjs",
     "licchk": "license-check-and-add",
     "build": "npm run build:ordered",
