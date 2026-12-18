@@ -659,6 +659,8 @@ describe('DecoratorManager', () => {
             chai.expect(caught).to.not.be.null;
             chai.expect(caught.constructor.name).to.equal('IllegalModelException');
             chai.expect(caught.message).to.include('Duplicate decorator Foo');
+            chai.expect(caught.message).to.include('Line 2 column 1');
+            chai.expect(caught.getFileLocation()).to.not.be.null;
         });
 
         it('should not decorate declarations when command target has no targeting fields', async function() {
