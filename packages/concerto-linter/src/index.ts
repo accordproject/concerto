@@ -84,6 +84,16 @@ async function loadRuleset(ruleset?: string): Promise<Ruleset | RulesetDefinitio
     }
 }
 
+function isNamespaceExcluded(namespace: string, pattern: string): boolean {
+    const atIndex = namespace.indexOf('@');
+    const namespaceName = atIndex === -1 ? namespace : namespace.substring(0, atIndex);
+    if (pattern.endsWith('.*')) {
+        const prefix = pattern.slice(0, -2);
+        return namespaceName === prefix || namespaceName.startsWith(`${prefix}.`);
+    }
+    return namespace === pattern || namespaceName === pattern;
+}
+
 /**
  * Formats Spectral linting results by mapping them to a standardized lint result structure,
  * extracting namespaces from the provided JSON AST, and filtering out results based on excluded namespaces.
@@ -134,12 +144,7 @@ function formatResults(
         const exclusionPatterns = Array.isArray(excludeNamespaces) ? excludeNamespaces : [excludeNamespaces];
 
         return results.filter(result => {
-            return !exclusionPatterns.some(pattern => {
-                if (pattern.endsWith('.*')) {
-                    return result.namespace.startsWith(pattern.slice(0, pattern.length - 2));
-                }
-                return result.namespace === pattern;
-            });
+            return !exclusionPatterns.some(pattern => isNamespaceExcluded(result.namespace, pattern));
         });
     } catch (error) {
         throw new Error(`Formatting lint results failed: ${error instanceof Error ? error.message : error}`);

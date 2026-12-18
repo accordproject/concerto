@@ -147,3 +147,53 @@ describe('formatResults', () => {
         });
     });
 });
+
+describe('namespace exclusion matching', () => {
+    const body = `
+      concept bad_name {
+        o String Bad_Prop
+      }
+    `;
+
+    const lint = (namespace: string, excludeNamespaces?: string | string[]) => {
+        mockedConfigLoader.resolveRulesetPath.mockResolvedValue(null);
+        return lintModel(`namespace ${namespace}\n${body}`, { ruleset: 'default', excludeNamespaces });
+    };
+
+    test.each([
+        'concertohall.tickets@1.0.0',
+        'concertos@1.0.0',
+        'org.accordprojectfans.app@1.0.0',
+    ])('should not exclude %s by default because it only shares a prefix with a default pattern', async (namespace) => {
+        const results = await lint(namespace);
+        expect(results.length).toBeGreaterThan(0);
+        results.forEach(result => expect(result.namespace).toBe(namespace));
+    });
+
+    test.each([
+        'concerto@1.0.0',
+        'concerto.custom@1.0.0',
+        'org.accordproject@1.0.0',
+        'org.accordproject.contract@1.0.0',
+    ])('should exclude %s by default', async (namespace) => {
+        const results = await lint(namespace);
+        expect(results).toHaveLength(0);
+    });
+
+    test('should match a wildcard pattern by namespace segment', async () => {
+        expect(await lint('com.acme@1.0.0', ['com.acme.*'])).toHaveLength(0);
+        expect(await lint('com.acme.sub@1.0.0', ['com.acme.*'])).toHaveLength(0);
+        expect((await lint('com.acmecorp@1.0.0', ['com.acme.*'])).length).toBeGreaterThan(0);
+    });
+
+    test('should match an unversioned exact pattern against any version of the namespace', async () => {
+        expect(await lint('com.acme@1.0.0', 'com.acme')).toHaveLength(0);
+        expect(await lint('com.acme@2.0.0', 'com.acme')).toHaveLength(0);
+        expect((await lint('com.acme.sub@1.0.0', 'com.acme')).length).toBeGreaterThan(0);
+    });
+
+    test('should match a versioned exact pattern against that version only', async () => {
+        expect(await lint('com.acme@1.0.0', 'com.acme@1.0.0')).toHaveLength(0);
+        expect((await lint('com.acme@2.0.0', 'com.acme@1.0.0')).length).toBeGreaterThan(0);
+    });
+});
