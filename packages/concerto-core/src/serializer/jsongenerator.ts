@@ -15,6 +15,7 @@
 import Resource from '../model/resource';
 import Typed from '../model/typed';
 import ModelUtil from '../modelutil';
+import ValidationException from './validationexception';
 import { NullUtil as Util } from '@accordproject/concerto-util';
 
 /**
@@ -261,7 +262,7 @@ class JSONGenerator {
      */
     processRelationship(relationshipDeclaration, obj, parameters) {
         let result;
-        if (this.permitResourcesForRelationships && obj instanceof Resource) {
+        if (this.permitResourcesForRelationships && (obj?.isResource?.() || obj instanceof Resource)) {
             let fqi = obj.getFullyQualifiedIdentifier();
             if (parameters.seenResources.has(fqi)) {
                 let relationshipText = this.getRelationshipText(relationshipDeclaration, obj);
@@ -312,11 +313,16 @@ class JSONGenerator {
      * @returns {string} the text to use to persist the relationship
      */
     getRelationshipText(relationshipDeclaration, relationshipOrResource) {
-        if (relationshipOrResource instanceof Resource) {
+        if (relationshipOrResource?.isResource?.() || relationshipOrResource instanceof Resource) {
             const allowRelationships =
                 this.convertResourcesToRelationships || this.permitResourcesForRelationships;
             if (!allowRelationships) {
-                throw new Error('Did not find a relationship for ' + relationshipDeclaration.getFullyQualifiedTypeName() + ' found ' + relationshipOrResource);
+                const found = typeof relationshipOrResource?.toURI === 'function'
+                    ? relationshipOrResource.toURI()
+                    : typeof relationshipOrResource?.getFullyQualifiedIdentifier === 'function'
+                        ? relationshipOrResource.getFullyQualifiedIdentifier()
+                        : String(relationshipOrResource);
+                throw new ValidationException(`Did not find a relationship for ${relationshipDeclaration.getFullyQualifiedTypeName()} found ${found}`);
             }
         }
         if (this.convertResourcesToId) {
