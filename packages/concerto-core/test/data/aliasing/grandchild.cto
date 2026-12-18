@@ -1,0 +1,7 @@
+namespace grandchild@1.0.0
+
+import parent@1.0.0.{Student as ParentStudent}
+
+concept Graduate extends ParentStudent {
+  o String degree
+}

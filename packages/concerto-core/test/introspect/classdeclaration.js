@@ -575,3 +575,20 @@ describe('ClassDeclaration - Test for declarations using Import Aliasing', () =>
         });
     });
 });
+
+describe('ClassDeclaration - Inherited aliased property validation', () => {
+    it('should validate inherited properties using the declaring model file import context', () => {
+        const manager = new ModelManager();
+
+        ['child.cto', 'parent.cto', 'grandchild.cto'].forEach((file) => {
+            const cto = fs.readFileSync(
+                path.resolve(__dirname, `../data/aliasing/${file}`),
+                'utf8'
+            );
+
+            manager.addCTOModel(cto, file, true);
+        });
+
+        manager.validateModelFiles();
+    });
+});
