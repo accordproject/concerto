@@ -1,4 +1,4 @@
-import { CompareConfig, CompareConfigBuilder, CompareResult } from '../../src/compare-config';
+import { CompareConfig, CompareConfigBuilder, CompareResult, DEFAULT_COMPARER_FACTORIES_COUNT, DEFAULT_RULES_COUNT } from '../../src/compare-config';
 
 describe('CompareConfigBuilder', () => {
     it('Should start with empty config', () => {
@@ -84,8 +84,8 @@ describe('CompareConfigBuilder', () => {
         expect(Object.keys(empty.rules).length).toEqual(0);
 
         const defaults = new CompareConfigBuilder().default().build();
-        expect(defaults.comparerFactories.length).toEqual(15);
-        expect(Object.keys(defaults.rules).length).toEqual(30);
+        expect(defaults.comparerFactories.length).toEqual(DEFAULT_COMPARER_FACTORIES_COUNT);
+        expect(Object.keys(defaults.rules).length).toEqual(DEFAULT_RULES_COUNT);
         expect(defaults.rules['a-leaked-rule']).toBeUndefined();
     });
 
