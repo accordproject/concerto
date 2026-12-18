@@ -19,21 +19,19 @@ monorepo, mostly TypeScript compiled to CommonJS.
 | `packages/concerto-cto` | The `.cto` parser and printer |
 | `packages/concerto-core` | Model management, introspection, validation, serialisation |
 | `packages/concerto-vocabulary`, `packages/concerto-analysis`, `packages/concerto-linter`, `packages/concertino` | Vocabularies, model comparison, linting, the compact form |
-| `packages/concerto-types` | The metamodel's TypeScript types |
 
 ## Development
 
 - **Build before you test.** Packages use each other's compiled output, so run
   `npm run build` at the root first; it builds them in dependency order.
 - **Test runners differ by package:** Mocha with nyc (util, cto, core, vocabulary),
-  Jest (analysis, linter) and Vitest (concertino). Each package's coverage thresholds
-  are in its `package.json`; don't lower them.
+  Jest (analysis, linter) and Vitest (concertino). The Mocha packages enforce coverage
+  thresholds through `nyc` in their `package.json`; don't lower them.
 - **Scripts and tests run on Windows, macOS and Linux** in CI. Set environment
   variables with `cross-env`, build paths with `path`, and don't depend on the local
   time zone.
-- **Dependencies are pinned to exact versions** (`syncpack`), and the lockfile is
-  checked (`lockfile-lint`). Change them with `npm install`; don't hand-edit
-  `package-lock.json`.
+- **Pin dependencies to exact versions**, with no `^` or `~` (`.syncpackrc.json`).
+  Change them with `npm install`; don't hand-edit `package-lock.json`.
 - **Public APIs need JSDoc.** Don't add untyped `any` without a comment saying why.
 - **Avoid circular imports between modules.** Where two modules need each other, load
   one lazily inside the function that uses it.
@@ -61,8 +59,8 @@ monorepo, mostly TypeScript compiled to CommonJS.
   even when the input was always wrong (for example a new check on identifying fields
   or on numeric values). Say so in the PR, with what users will see, so it reaches the
   release notes.
-- **Public API and the metamodel** changes need a `!` in the commit type and a section
-  in [MIGRATION.md](MIGRATION.md).
+- **Breaking changes to the public API or the metamodel** need a `!` in the commit type
+  and a section in [MIGRATION.md](MIGRATION.md). Compatible additions need neither.
 - **Keep each PR to one change.** Don't include unrelated formatting, refactoring or
   another PR's commits.
 
