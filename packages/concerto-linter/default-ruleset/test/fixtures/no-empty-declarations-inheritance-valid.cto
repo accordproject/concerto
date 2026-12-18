@@ -1,0 +1,23 @@
+namespace org.example@1.0.0
+
+import org.accordproject.base@1.0.0.Event
+
+abstract concept Animal {
+  o String name
+}
+
+abstract concept Mammal extends Animal {
+}
+
+concept Dog extends Mammal {
+}
+
+asset BaseAsset identified by assetId {
+  o String assetId
+}
+
+asset SpecialAsset extends BaseAsset {
+}
+
+event CustomEvent extends Event {
+}

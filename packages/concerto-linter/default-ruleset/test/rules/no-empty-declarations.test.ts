@@ -30,4 +30,23 @@ describe('No Empty Declarations Rule', () => {
         const messageText = results.map(r => r.message).join(' ');
         expect(messageText).toContain('should not be empty');
     });
+
+    test('should not report violations for subclasses extending a supertype with no own properties', async () => {
+        const results = await testRules({
+            rules: {
+                'no-empty-declarations': noEmptyDeclarations,
+            }
+        }, 'no-empty-declarations-inheritance-valid.cto');
+        expect(results).toHaveLength(0);
+    });
+
+    test('should still report standalone empty declarations alongside empty subclasses', async () => {
+        const results = await testRules({
+            rules: {
+                'no-empty-declarations': noEmptyDeclarations,
+            }
+        }, 'no-empty-declarations-inheritance-invalid.cto');
+        expect(results).toHaveLength(1);
+        expect(results[0].message).toContain('\'EmptyStandalone\'');
+    });
 });

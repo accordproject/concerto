@@ -1,0 +1,11 @@
+namespace org.example@1.0.0
+
+concept Animal {
+  o String name
+}
+
+concept Dog extends Animal {
+}
+
+concept EmptyStandalone {
+}
