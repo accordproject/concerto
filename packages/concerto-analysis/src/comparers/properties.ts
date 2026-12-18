@@ -12,9 +12,8 @@
  * limitations under the License.
  */
 
-import { EnumValueDeclaration, Field, ModelUtil } from '@accordproject/concerto-core';
-import * as semver from 'semver';
-import { getDeclarationType, getPropertyType, getValidatorType } from '../compare-utils';
+import { EnumValueDeclaration, Field } from '@accordproject/concerto-core';
+import { getDeclarationType, getFullyQualifiedTypeNameChange, getPropertyType, getValidatorType, TYPE_NAME_CHANGE_REASONS } from '../compare-utils';
 import { ComparerFactory } from '../comparer';
 
 const propertyAdded: ComparerFactory = (context) => ({
@@ -126,64 +125,18 @@ const propertyTypeChanged: ComparerFactory = (context) => ({
         }
         const aFQTN = a.getFullyQualifiedTypeName();
         const bFQTN = b.getFullyQualifiedTypeName();
-        const aTypeName = ModelUtil.getShortName(aFQTN);
-        const bTypeName = ModelUtil.getShortName(bFQTN);
-        if (aTypeName !== bTypeName) {
+        const typeNameChange = getFullyQualifiedTypeNameChange(aFQTN, bFQTN);
+        if (typeNameChange) {
             context.report({
                 key: 'property-type-changed',
-                message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (type name differs)`,
+                message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (${TYPE_NAME_CHANGE_REASONS[typeNameChange]})`,
                 element: a
             });
             return;
         }
-        const aTypeFullNamespace = ModelUtil.getNamespace(aFQTN);
-        const bTypeFullNamespace = ModelUtil.getNamespace(bFQTN);
-        if (!aTypeFullNamespace && !bTypeFullNamespace) {
-            return;
-        }
-        // Removing until we support type aliasing. Until then it's not possible to have an empty namespace
-        // (i.e. a primitive type) and to have the namespace change between versions
-        // else if (!aTypeFullNamespace || !bTypeFullNamespace) {
-        //     context.report({
-        //         key: 'property-type-changed',
-        //         message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (type namespace differs)`,
-        //         element: a
-        //     });
-        //     return;
-        // }
-        const { name: aTypeNamespace, version: aTypeVersion } = ModelUtil.parseNamespace(aTypeFullNamespace);
-        const { name: bTypeNamespace, version: bTypeVersion } = ModelUtil.parseNamespace(bTypeFullNamespace);
-        if (aTypeNamespace !== bTypeNamespace) {
-            context.report({
-                key: 'property-type-changed',
-                message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (type namespace differs)`,
-                element: a
-            });
-            return;
-        }
-        // Removing until the Compare.compare function supports a non-strict modelManager
-        // if (!aTypeVersion && !bTypeVersion) {
-        //     return;
-        // } else if (!aTypeVersion || !bTypeVersion) {
-        //     context.report({
-        //         key: 'property-type-changed',
-        //         message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (type version incompatible)`,
-        //         element: a
-        //     });
-        //     return;
-        // }
-        const versionDiff = semver.diff(aTypeVersion as string, bTypeVersion as string);
-        if (versionDiff === 'major' || versionDiff === 'premajor') {
-            context.report({
-                key: 'property-type-changed',
-                message: `The ${aType} "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" changed type from "${aFQTN}" to "${bFQTN}" (type version incompatible)`,
-                element: a
-            });
-            return;
-        }
-        // Up to this point, 'a' and 'b' have identical fully qualified type names with matching major and premajor versions.
-        // Next, we verify whether their types differ locally, which would indicate aliasing.
-        if (!versionDiff && (a.getType() !== b.getType())) {
+        // Up to this point, 'a' and 'b' have compatible fully qualified type names.
+        // If they are identical, check whether their types differ locally, which would indicate aliasing.
+        if (aFQTN === bFQTN && (a.getType() !== b.getType())) {
             context.report({
                 key: 'property-type-aliased',
                 message: `The local type name for "${a.getName()}" in the ${classDeclarationType} "${a.getParent().getName()}" is changed from ${a.getType()} to ${b.getType()}`,

@@ -277,6 +277,75 @@ test('should detect a map value type changing from x to y', async () => {
     expect(results.result).toBe(CompareResult.MAJOR);
 });
 
+test('should detect a map value type namespace change', async () => {
+    const [a, b] = await getModelFiles('map-value-namespace-changed-a.cto', 'map-value-namespace-changed-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value type was changed from "org.accordproject.concerto.test.other@2.3.4.Bar" to "org.accordproject.concerto.test.another@2.3.4.Bar" (type namespace differs)'
+        })
+    ]);
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should detect a map value type namespace major version change', async () => {
+    const [a, b] = await getModelFiles('map-value-namespace-changed-a.cto', 'map-value-namespace-changed-major-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value type was changed from "org.accordproject.concerto.test.other@2.3.4.Bar" to "org.accordproject.concerto.test.other@3.0.0.Bar" (type version incompatible)'
+        })
+    ]);
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should not detect a map value type namespace minor version change', async () => {
+    const [a, b] = await getModelFiles('map-value-namespace-changed-a.cto', 'map-value-namespace-changed-minor-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toHaveLength(0);
+    expect(results.result).toBe(CompareResult.NONE);
+});
+
+test('should detect a map key type namespace change', async () => {
+    const [a, b] = await getModelFiles('map-key-namespace-changed-a.cto', 'map-key-namespace-changed-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual([
+        expect.objectContaining({
+            key: 'map-key-type-changed',
+            message: 'The map key type was changed from "org.accordproject.concerto.test.other@2.3.4.Code" to "org.accordproject.concerto.test.another@2.3.4.Code" (type namespace differs)'
+        })
+    ]);
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should detect a map key type namespace major version change', async () => {
+    const [a, b] = await getModelFiles('map-key-namespace-changed-a.cto', 'map-key-namespace-changed-major-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual([
+        expect.objectContaining({
+            key: 'map-key-type-changed',
+            message: 'The map key type was changed from "org.accordproject.concerto.test.other@2.3.4.Code" to "org.accordproject.concerto.test.other@3.0.0.Code" (type version incompatible)'
+        })
+    ]);
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should not detect a map key type namespace patch version change', async () => {
+    const [a, b] = await getModelFiles('map-key-namespace-changed-a.cto', 'map-key-namespace-changed-patch-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toHaveLength(0);
+    expect(results.result).toBe(CompareResult.NONE);
+});
+
+test('should not detect a change between identical maps with imported types', async () => {
+    const [a, b] = await getModelFiles('map-value-namespace-changed-a.cto', 'map-value-namespace-changed-a.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toHaveLength(0);
+    expect(results.result).toBe(CompareResult.NONE);
+});
+
 test('should detect a scalar extends changing from x to y', async () => {
     const [a, b] = await getModelFiles('scalar-added.cto', 'scalar-changed-extends.cto');
     const results = new Compare().compare(a, b);
