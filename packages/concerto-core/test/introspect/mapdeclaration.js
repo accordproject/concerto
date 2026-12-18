@@ -488,6 +488,27 @@ describe('MapDeclaration', () => {
             }).should.throw(/MapDeclaration as Map Type Value is not supported:/);
         });
 
+        it('should preserve file name and location when map value is a map declaration', function() {
+            const fileName = 'test/data/parser/mapdeclaration/mapdeclaration.badvalue.declaration.map.cto';
+            const definitions = fs.readFileSync(fileName, 'utf8');
+            const mf = ParserUtil.newModelFile(modelManager, definitions, fileName, false);
+            const declarations = mf.getDeclarations(MapDeclaration);
+            const decl = declarations[declarations.length - 1];
+            let caughtError = null;
+            try {
+                decl.validate();
+            } catch (err) {
+                caughtError = err;
+            }
+            expect(caughtError).to.be.instanceOf(IllegalModelException);
+            expect(caughtError.message).to.match(/MapDeclaration as Map Type Value is not supported:/);
+            expect(caughtError.fileName).to.not.be.null;
+            expect(caughtError.fileName.endsWith('mapdeclaration/mapdeclaration.badvalue.declaration.map.cto')).to.be.true;
+            expect(caughtError.fileLocation).to.be.an('object');
+            expect(caughtError.fileLocation.start.line).to.be.a('number');
+            expect(caughtError.fileLocation.start.column).to.be.a('number');
+        });
+
         it('should throw for an undeclared map value type', () => {
             (() => {
                 const mm = new ModelManager();
