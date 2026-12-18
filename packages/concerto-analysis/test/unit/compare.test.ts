@@ -277,6 +277,32 @@ test('should detect a map value type changing from x to y', async () => {
     expect(results.result).toBe(CompareResult.MAJOR);
 });
 
+test('should detect a map value changing from a concept to a relationship', async () => {
+    const [a, b] = await getModelFiles('map-value-concept-to-relationship-a.cto', 'map-value-concept-to-relationship-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value type was changed from field to relationship'
+        })
+    ]));
+    expect(results.findings[0].element).toBe(a.getLocalType('Thing'));
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should detect a map value changing from a relationship to a concept', async () => {
+    const [a, b] = await getModelFiles('map-value-concept-to-relationship-b.cto', 'map-value-concept-to-relationship-a.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value type was changed from relationship to field'
+        })
+    ]));
+    expect(results.findings[0].element).toBe(a.getLocalType('Thing'));
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
 test('should detect a scalar extends changing from x to y', async () => {
     const [a, b] = await getModelFiles('scalar-added.cto', 'scalar-changed-extends.cto');
     const results = new Compare().compare(a, b);

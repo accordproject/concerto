@@ -25,15 +25,26 @@ const mapDeclarationTypeChanged: ComparerFactory = (context) => ({
             context.report({
                 key: 'map-key-type-changed',
                 message: `The map key type was changed to "${b.getKey().getType()}"`,
-                element: b
+                element: a
             });
         }
 
-        if(a.getValue().getType() !== b.getValue().getType()) {
+        const aVal = a.getValue();
+        const bVal = b.getValue();
+
+        if(aVal.getType() !== bVal.getType()) {
             context.report({
                 key: 'map-value-type-changed',
-                message: `The map value type was changed to "${b.getValue().getType()}"`,
-                element: b
+                message: `The map value type was changed to "${bVal.getType()}"`,
+                element: a
+            });
+        } else if (aVal.isRelationship() !== bVal.isRelationship()) {
+            const aType = aVal.isRelationship() ? 'relationship' : 'field';
+            const bType = bVal.isRelationship() ? 'relationship' : 'field';
+            context.report({
+                key: 'map-value-type-changed',
+                message: `The map value type was changed from ${aType} to ${bType}`,
+                element: a
             });
         }
     },
