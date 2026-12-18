@@ -20,6 +20,7 @@ import type { IDecorator } from '@accordproject/concerto-metamodel';
 import type { TypedStack } from '@accordproject/concerto-util';
 import type BaseModelManager from './basemodelmanager';
 import type Factory from './factory';
+import type DecoratorFactory from './introspect/decoratorfactory';
 import type Typed from './model/typed';
 import type { EmptyValueGenerator } from './serializer/valuegenerator';
 /* eslint-enable no-unused-vars */
@@ -38,6 +39,9 @@ export interface ModelManagerOptions {
     skipLocationNodes?: boolean;
     offline?: boolean;
     utcOffset?: number;
+    // Decorator factories registered when the model manager is created, so that
+    // they apply to every model added to it.
+    decoratorFactories?: DecoratorFactory[];
 }
 
 export interface ModelFileSource {

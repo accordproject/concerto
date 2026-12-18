@@ -34,6 +34,28 @@ describe('DecoratorFactory', () => {
             }).should.throw(/abstract function called/);
         });
 
+        it('should throw when a subclass does not override it', () => {
+            const factory = new (class extends DecoratorFactory {})();
+            (() => {
+                factory.newDecorator();
+            }).should.throw(/abstract function called/);
+        });
+
+        it('should use the implementation of a subclass', () => {
+            const decorator = {};
+            const factory = new (class extends DecoratorFactory {
+                /**
+                 * Return the decorator.
+                 * @return {Decorator} the decorator
+                 */
+                newDecorator() {
+                    return decorator;
+                }
+            })();
+            factory.should.be.an.instanceOf(DecoratorFactory);
+            factory.newDecorator().should.equal(decorator);
+        });
+
     });
 
 });
