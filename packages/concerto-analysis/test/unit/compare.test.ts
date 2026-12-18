@@ -79,6 +79,46 @@ test('should detect a change of namespace', async () => {
     });
 });
 
+const identifierChanged = (message: string) => ({ key: 'class-declaration-identifier-changed', message, result: CompareResult.MAJOR });
+const concreteToAbstract = { key: 'class-declaration-concrete-to-abstract', message: 'The concept "Thing" was changed from concrete to abstract', result: CompareResult.MAJOR };
+const abstractToConcrete = { key: 'class-declaration-abstract-to-concrete', message: 'The concept "Thing" was changed from abstract to concrete', result: CompareResult.MINOR };
+const systemIdentifierAdded = { key: 'required-property-added', message: 'The required field "$identifier" was added to the concept "Thing"', result: CompareResult.MAJOR };
+const systemIdentifierRemoved = { key: 'required-property-removed', message: 'The required field "$identifier" was removed from the concept "Thing"', result: CompareResult.MAJOR };
+
+// each case lists every finding that is expected, so an extra finding fails the test as well as a missing one
+test.each([
+    ['the identifying field being changed', 'identifier-contract-id.cto', 'identifier-reference.cto',
+        [identifierChanged('The concept "Thing" is now identified by "reference" instead of "contractId"')]],
+    ['an identifying field being declared', 'identifier-none.cto', 'identifier-contract-id.cto',
+        [identifierChanged('The concept "Thing" is now identified by "contractId"')]],
+    ['an identifying field no longer being declared', 'identifier-contract-id.cto', 'identifier-none.cto',
+        [identifierChanged('The concept "Thing" is no longer identified by "contractId"')]],
+    ['an identifying field being declared on an asset', 'identifier-asset-none.cto', 'identifier-asset-contract-id.cto',
+        [identifierChanged('The asset "Thing" is now identified by "contractId"')]],
+    ['an identifying field no longer being declared on an asset', 'identifier-asset-contract-id.cto', 'identifier-asset-none.cto',
+        [identifierChanged('The asset "Thing" is no longer identified by "contractId"')]],
+    ['a system identifier being replaced by an identifying field', 'identifier-system.cto', 'identifier-contract-id.cto',
+        [identifierChanged('The concept "Thing" is now identified by "contractId"'), systemIdentifierRemoved]],
+    ['an identifying field being replaced by a system identifier', 'identifier-contract-id.cto', 'identifier-system.cto',
+        [identifierChanged('The concept "Thing" is no longer identified by "contractId"'), systemIdentifierAdded]],
+    ['a system identifier being added, once', 'identifier-none.cto', 'identifier-system.cto', [systemIdentifierAdded]],
+    ['a system identifier being removed, once', 'identifier-system.cto', 'identifier-none.cto', [systemIdentifierRemoved]],
+    ['an inherited identifying field being changed, on the parent only', 'identifier-inherited-a.cto', 'identifier-inherited-b.cto',
+        [identifierChanged('The concept "Parent" is now identified by "reference" instead of "contractId"')]],
+    ['a concrete concept being made abstract', 'identifier-none.cto', 'abstract-thing.cto', [concreteToAbstract]],
+    ['an abstract concept being made concrete', 'abstract-thing.cto', 'identifier-none.cto', [abstractToConcrete]],
+    ['both an identifying field change and a concept being made abstract', 'identifier-contract-id.cto', 'identifier-reference-abstract.cto',
+        [identifierChanged('The concept "Thing" is now identified by "reference" instead of "contractId"'), concreteToAbstract]],
+    ['only an optional field being added to an identified concept', 'identifier-contract-id.cto', 'identifier-optional-field-added.cto',
+        [{ key: 'optional-property-added', message: 'The optional field "note" was added to the concept "Thing"', result: CompareResult.PATCH }]],
+    ['no change in an identified abstract concept', 'identifier-reference-abstract.cto', 'identifier-reference-abstract.cto', []],
+])('should detect %s', async (_, aFileName, bFileName, expected) => {
+    const [a, b] = await getModelFiles(aFileName, bFileName);
+    const results = new Compare().compare(a, b);
+    expect(results.findings.map(({ key, message, result }) => ({ key, message, result }))).toEqual(expected);
+    expect(results.result).toBe(Math.max(CompareResult.NONE, ...expected.map(({ result }) => result)));
+});
+
 test('should detect a required field being added', async () => {
     const [a, b] = await getModelFiles('required-field-added-a.cto', 'required-field-added-b.cto');
     const results = new Compare().compare(a, b);
