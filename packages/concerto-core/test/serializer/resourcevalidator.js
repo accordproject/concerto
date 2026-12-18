@@ -57,6 +57,10 @@ describe('ResourceValidator', function () {
       o String
       o String
     }
+    map LongValues {
+      o String
+      o Long
+    }
     concept Data {
         o PhoneBook numbers
     }`;
@@ -378,6 +382,17 @@ describe('ResourceValidator', function () {
                 mapDeclaration.accept(resourceValidator,parameters );
             }).should.throw('Model violation in org.acme.map@1.0.0.PhoneBook. Expected Type of String but found \'1\' instead');
         });
+
+        it('should reject Long map values outside the safe integer range', function () {
+            const map = new Map([['$class', 'org.acme.map@1.0.0.LongValues'], ['value', Number.MAX_SAFE_INTEGER + 1]]);
+            const typedStack = new TypedStack(map);
+            const mapDeclaration = modelManager.getType('org.acme.map@1.0.0.LongValues');
+            const parameters = { stack : typedStack, 'modelManager' : modelManager, rootResourceIdentifier : 'TEST' };
+
+            (() => {
+                mapDeclaration.accept(resourceValidator, parameters);
+            }).should.throw('Model violation in org.acme.map@1.0.0.LongValues. Expected Type of Long but found \'9007199254740992\' instead.');
+        });
     });
 
     describe('#visitClassDeclaration', function() {
@@ -548,6 +563,18 @@ describe('ResourceValidator', function () {
     });
 
     describe('#checkItem', () => {
+        it('should reject Long values outside the safe integer range', () => {
+            let mockField = sinon.createStubInstance(Field);
+            mockField.getName.returns('longValue');
+            mockField.isPrimitive.returns(true);
+            mockField.getType.returns('Long');
+            mockField.getValidator.returns(null);
+
+            (() => {
+                resourceValidator.checkItem(Number.MAX_SAFE_INTEGER + 1, mockField, {rootResourceIdentifier: 'identifier'});
+            }).should.throw('Model violation in the "identifier" instance. The field "longValue" has a value of "9007199254740992" (type of value: "number"). Expected type of value: "Long".');
+        });
+
         it('should throw if dataType is undefined', () => {
             let mockField = sinon.createStubInstance(Field);
             mockField.getName.returns('propName');
