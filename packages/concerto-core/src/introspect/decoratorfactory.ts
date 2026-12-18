@@ -20,8 +20,14 @@ import type Decorator from './decorator';
 /* eslint-enable no-unused-vars */
 
 /**
- * An interface for a class that processes a decorator and returns a specific
- * implementation class for that decorator.
+ * A base class for a factory that processes a decorator and returns a
+ * specific implementation class for that decorator.
+ *
+ * Register a factory with the `decoratorFactories` model manager option, or
+ * with `ModelManager.addDecoratorFactory()` before adding the models whose
+ * decorators it should build. The decorators it returns can
+ * override {@link Decorator#validate} to add their own validation.
+ * @abstract
  * @class
  * @memberof module:concerto-core
  */
@@ -32,7 +38,7 @@ class DecoratorFactory {
      * @abstract
      * @param {ClassDeclaration | Property} parent - the owner of this property
      * @param {Object} ast - The AST created by the parser
-     * @return {Decorator} The decorator.
+     * @return {Decorator | null} The decorator, or null if this factory does not handle it.
      */
     newDecorator(parent: Decorated, ast: AstNode): Decorator | null {
         throw new Error('abstract function called');

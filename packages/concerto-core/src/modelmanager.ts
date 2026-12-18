@@ -58,6 +58,7 @@ class ModelManager extends BaseModelManager {
      * @param {object} [options] - ModelManager options, also passed to Serializer
      * @param {Object} [options.regExp] - An alternative regular expression engine.
      * @param {boolean} [options.dangerouslyAllowReservedSystemTypeNamesInUserModels] - Transitional escape hatch; when true, declarations may use reserved system type names
+     * @param {DecoratorFactory[]} [options.decoratorFactories] - decorator factories to register before any model is added
      */
     constructor(options: ModelManagerOptions = {}) {
         super(options, ctoProcessFile(options));

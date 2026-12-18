@@ -25,7 +25,7 @@ import { jsonToYaml, yamlToJson } from './dcsconverter';
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
 import type ModelFile from './introspect/modelfile';
-import type { DecoratorCommand, DecoratorCommandTarget } from './types';
+import type { DecoratorCommand, DecoratorCommandTarget, ModelManagerOptions } from './types';
 /* eslint-enable no-unused-vars */
 
 const DCS_VERSION = '0.4.0';
@@ -105,6 +105,36 @@ concept DecoratorCommandSet {
 function isUnversionedNamespaceEqual(modelFile, unversionedNamespace) {
     const { name } = ModelUtil.parseNamespace(modelFile.getNamespace());
     return name === unversionedNamespace;
+}
+
+/**
+ * Returns the options for a model manager derived from another one: its options,
+ * its decorator validation settings, and every decorator factory registered with it,
+ * including those added with addDecoratorFactory.
+ * @param {ModelManager} modelManager the source model manager
+ * @returns {ModelManagerOptions} the options for the derived model manager
+ */
+function derivedModelManagerOptions(modelManager): ModelManagerOptions {
+    return {
+        ...modelManager.options,
+        decoratorValidation: modelManager.getDecoratorValidation(),
+        decoratorFactories: [...modelManager.getDecoratorFactories()],
+    };
+}
+
+/**
+ * Returns the options for the model manager that extracting decorators builds.
+ * These are the derived options without decorator validation: extraction
+ * rebuilds models the source manager already holds, so it validates decorators
+ * at the default level, as it always has, rather than rejecting models that the
+ * source manager accepted without validating them.
+ * @param {ModelManager} modelManager the source model manager
+ * @returns {ModelManagerOptions} the options for the extracting model manager
+ */
+function extractionModelManagerOptions(modelManager): ModelManagerOptions {
+    // eslint-disable-next-line no-unused-vars
+    const { decoratorValidation, ...options } = derivedModelManagerOptions(modelManager);
+    return options;
 }
 
 /**
@@ -527,10 +557,7 @@ class DecoratorManager {
             });
         });
 
-        const newModelManager = new ModelManager({
-            ...modelManager.options,
-            decoratorValidation: modelManager.getDecoratorValidation()
-        });
+        const newModelManager = new ModelManager(derivedModelManagerOptions(modelManager));
         newModelManager.fromAst(decoratedAst, { disableValidation: options?.disableMetamodelValidation });
         return newModelManager;
     }
@@ -557,7 +584,9 @@ class DecoratorManager {
             ...options
         };
         const sourceAst = modelManager.getAst(true, true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_ALL);
+        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_ALL, {
+            modelManagerOptions: extractionModelManagerOptions(modelManager)
+        });
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,
@@ -580,7 +609,9 @@ class DecoratorManager {
             ...options
         };
         const sourceAst = modelManager.getAst(true, true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_VOCAB);
+        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_VOCAB, {
+            modelManagerOptions: extractionModelManagerOptions(modelManager)
+        });
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,
@@ -602,7 +633,9 @@ class DecoratorManager {
             ...options
         };
         const sourceAst = modelManager.getAst(true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_NON_VOCAB);
+        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_NON_VOCAB, {
+            modelManagerOptions: extractionModelManagerOptions(modelManager)
+        });
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,
