@@ -2057,7 +2057,6 @@ exports[`concertino roundtripping (sample models) > should produce valid concert
     "xx.yy.zz@1.0.0.AXZCOM": {
       "extends": [
         "xx.yy.zz@1.0.0.SomeComment",
-        "xx.yy.zz@1.0.0.SomeRecord",
         "xx.yy.zz@1.0.0.SomeMultiple",
         "xx.yy.zz@1.0.0.SomeRecord",
       ],
@@ -2244,7 +2243,6 @@ exports[`concertino roundtripping (sample models) > should produce valid concert
     "xx.yy.zz@1.0.0.AXZHDR": {
       "extends": [
         "xx.yy.zz@1.0.0.SomePreviousSssModifier",
-        "xx.yy.zz@1.0.0.SomeRecord",
         "xx.yy.zz@1.0.0.SomeModifier",
         "xx.yy.zz@1.0.0.SomeRecord",
       ],
@@ -2403,7 +2401,6 @@ exports[`concertino roundtripping (sample models) > should produce valid concert
     "xx.yy.zz@1.0.0.AXZSTD": {
       "extends": [
         "xx.yy.zz@1.0.0.SomeComment",
-        "xx.yy.zz@1.0.0.SomeRecord",
         "xx.yy.zz@1.0.0.SomeMultiple",
         "xx.yy.zz@1.0.0.SomeRecord",
       ],
@@ -2537,7 +2534,6 @@ exports[`concertino roundtripping (sample models) > should produce valid concert
     "xx.yy.zz@1.0.0.BXBCOM": {
       "extends": [
         "xx.yy.zz@1.0.0.SomeComment",
-        "xx.yy.zz@1.0.0.SomeRecord",
         "xx.yy.zz@1.0.0.SomeMultiple",
         "xx.yy.zz@1.0.0.SomeRecord",
       ],
