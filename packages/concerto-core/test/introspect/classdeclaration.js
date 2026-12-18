@@ -381,6 +381,54 @@ describe('ClassDeclaration', () => {
             }).should.throw(/cannot extend Asset/);
 
         });
+
+        it('should reject a primitive super type', () => {
+            const mm = new ModelManager();
+            Util.addComposerModel(mm);
+            (() => {
+                mm.addCTOModel(`namespace org.acme@1.0.0
+                concept Person extends String { o String name }`, 'primitive.cto');
+            }).should.throw(IllegalModelException, /ConceptDeclaration \(Person\) cannot extend primitive type String/);
+        });
+
+        it('should reject a scalar super type', () => {
+            const mm = new ModelManager();
+            Util.addComposerModel(mm);
+            (() => {
+                mm.addCTOModel(`namespace org.acme@1.0.0
+                scalar Email extends String regex=/^.+@.+$/
+                concept Person extends Email { o String name }`, 'scalar.cto');
+            }).should.throw(IllegalModelException, /ConceptDeclaration \(Person\) cannot extend scalar Email/);
+        });
+
+        it('should reject an imported scalar super type', () => {
+            const mm = new ModelManager();
+            Util.addComposerModel(mm);
+            mm.addCTOModel(`namespace org.base@1.0.0
+            scalar Email extends String`, 'base.cto');
+            (() => {
+                mm.addCTOModel(`namespace org.acme@1.0.0
+                import org.base@1.0.0.{Email}
+                concept Person extends Email { o String name }`, 'imported.cto');
+            }).should.throw(IllegalModelException, /ConceptDeclaration \(Person\) cannot extend scalar Email/);
+        });
+
+        it('should reject a primitive super type on every class kind', () => {
+            const declarations = [
+                'concept Person extends String { }',
+                'asset Person identified by id extends String { o String id }',
+                'participant Person extends String { }',
+                'event Person extends String { }',
+                'transaction Person extends String { }',
+            ];
+            declarations.forEach((declaration, index) => {
+                const mm = new ModelManager();
+                Util.addComposerModel(mm);
+                (() => {
+                    mm.addCTOModel(`namespace org.acme@1.0.0\n${declaration}`, `kind-${index}.cto`);
+                }).should.throw(IllegalModelException, /cannot extend primitive type String/);
+            });
+        });
     });
 
     describe('#getAllSuperTypeDeclarations', function() {
