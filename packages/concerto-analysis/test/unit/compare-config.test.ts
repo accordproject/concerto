@@ -1,4 +1,4 @@
-import { CompareConfig, CompareConfigBuilder, CompareResult } from '../../src/compare-config';
+import { CompareConfig, CompareConfigBuilder, CompareResult, DEFAULT_COMPARER_FACTORIES_COUNT, DEFAULT_RULES_COUNT } from '../../src/compare-config';
 
 describe('CompareConfigBuilder', () => {
     it('Should start with empty config', () => {
@@ -72,5 +72,33 @@ describe('CompareConfigBuilder', () => {
     it('Should throw while removing a rule that does not exist', () => {
         const builder = new CompareConfigBuilder();
         expect(() => builder.default().removeRule('does-not-exist')).toThrow('ruleKey \'does-not-exist\' does not exist');
+    });
+
+    it('Should not leak rules or comparer factories into other builders', () => {
+        new CompareConfigBuilder()
+            .addRule('a-leaked-rule', CompareResult.MAJOR)
+            .addComparerFactory(() => ({}));
+
+        const empty = new CompareConfigBuilder().build();
+        expect(empty.comparerFactories.length).toEqual(0);
+        expect(Object.keys(empty.rules).length).toEqual(0);
+
+        const defaults = new CompareConfigBuilder().default().build();
+        expect(defaults.comparerFactories.length).toEqual(DEFAULT_COMPARER_FACTORIES_COUNT);
+        expect(Object.keys(defaults.rules).length).toEqual(DEFAULT_RULES_COUNT);
+        expect(defaults.rules['a-leaked-rule']).toBeUndefined();
+    });
+
+    it('Should remove a rule whose result is `CompareResult.NONE`', () => {
+        const builder = new CompareConfigBuilder();
+
+        const actual = builder.addRule('a-none-rule', CompareResult.NONE).removeRule('a-none-rule').build();
+
+        expect(Object.keys(actual.rules).length).toEqual(0);
+    });
+
+    it('Should throw while removing an inherited prototype property', () => {
+        const builder = new CompareConfigBuilder();
+        expect(() => builder.default().removeRule('toString')).toThrow(ReferenceError);
     });
 });
