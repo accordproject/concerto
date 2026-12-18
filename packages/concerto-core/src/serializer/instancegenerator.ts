@@ -22,7 +22,6 @@ import ModelUtil from '../modelutil';
  * updated with either default values or generated sample data.
  * @private
  * @class
- * @memberof module:concerto-core
  */
 class InstanceGenerator {
 
