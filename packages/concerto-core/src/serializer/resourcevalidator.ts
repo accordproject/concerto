@@ -204,12 +204,13 @@ class ResourceValidator {
         }
 
         obj.forEach((value, key) => {
-            if (!ModelUtil.isSystemProperty(key)) {
-                // Validate Key
-                this.checkMapType(mapDeclaration.getKey(), key, parameters, mapDeclaration);
-                // Validate Value
-                this.checkMapType(mapDeclaration.getValue(), value, parameters, mapDeclaration);
+            if (key === '$class') {
+                return;
             }
+                // Validate Key
+            this.checkMapType(mapDeclaration.getKey(), key, parameters, mapDeclaration);
+                // Validate Value
+            this.checkMapType(mapDeclaration.getValue(), value, parameters, mapDeclaration);
         });
 
         return null;
