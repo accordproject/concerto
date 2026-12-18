@@ -107,8 +107,8 @@ describe('parser', () => {
             import org.ece.{doc as String}
             `;
             (() => {
-                Parser.parse(model);
-            }).should.throw(/cannot be aliased to a Primitive type/);
+                Parser.parse(model, 'model.cto');
+            }).should.throw(ParseException, /cannot be aliased to a Primitive type.*File model\.cto line 4 column 29/);
         });
     });
 
@@ -122,11 +122,18 @@ describe('parser', () => {
         ];
         declarationTypes.forEach(declarationType => {
             it(`Should not parse a self-extending ${declarationType}`, () => {
-                let content = fs.readFileSync(`./test/cto/bad/self-extending-${declarationType}.bad.cto`, 'utf8');
+                const fileName = `self-extending-${declarationType}.bad.cto`;
+                let content = fs.readFileSync(`./test/cto/bad/${fileName}`, 'utf8');
                 (() => {
-                    Parser.parse(content);
-                }).should.throw(new RegExp(`The ${declarationType} ".+" cannot extend itself.`));
+                    Parser.parse(content, fileName);
+                }).should.throw(ParseException, new RegExp(`The ${declarationType} ".+" cannot extend itself\\. File ${fileName} line 3 column 1`));
             });
+        });
+
+        it('Should expose a structured location for a self-extending declaration', () => {
+            (() => Parser.parse('namespace t@1.0.0\n\nconcept C extends C {}', 'model.cto'))
+                .should.throw(ParseException)
+                .with.nested.include({ 'fileLocation.start.line': 3, 'fileLocation.start.column': 1 });
         });
     });
 
