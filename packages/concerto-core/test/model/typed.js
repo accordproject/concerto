@@ -130,6 +130,20 @@ describe('Typed', () => {
             typed.double.should.equal(0.0);
         });
 
+        it('should not assign a scalar default value to an array property', () => {
+            modelManager.addCTOModel(`namespace org.acme.defaults@1.0.0
+            scalar SSN extends String default="000-00-0000"
+            concept Person {
+                o SSN ssn
+                o SSN[] previousSsns
+            }`);
+            const classDecl = modelManager.getType('org.acme.defaults@1.0.0.Person');
+            const typed = new Typed(modelManager, classDecl, 'org.acme.defaults@1.0.0', 'Person');
+            typed.assignFieldDefaults();
+            typed.ssn.should.equal('000-00-0000');
+            typed.should.not.have.property('previousSsns');
+        });
+
     });
 
 });
