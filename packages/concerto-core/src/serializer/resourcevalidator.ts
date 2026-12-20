@@ -165,7 +165,7 @@ class ResourceValidator {
             break;
         case 'Integer':
         case 'Long':
-            if (typeof value !== 'number' || !isFinite(value) || !Number.isInteger(value)) {
+            if (typeof value !== 'number' || !Number.isInteger(value)) {
                 throw new Error(`Model violation in ${mapDeclaration.getFullyQualifiedName()}. Expected Type of ${typeName} but found '${value}' instead.`);
             }
             break;
@@ -421,9 +421,17 @@ class ResourceValidator {
                 }
                 break;
             case 'Long':
-            case 'Integer':
             case 'Double': {
                 if(dataType !== 'number') {
+                    invalid = true;
+                }
+                if (!isFinite(obj)) {
+                    invalid = true;
+                }
+            }
+                break;
+            case 'Integer': {
+                if(dataType !== 'number' || !Number.isInteger(obj)) {
                     invalid = true;
                 }
                 if (!isFinite(obj)) {
