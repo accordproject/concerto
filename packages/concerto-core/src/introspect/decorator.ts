@@ -69,7 +69,8 @@ class Decorator {
     * @private
     */
     handleError(level: string | undefined, err: string | Error): void {
-        Logger.dispatch(level as string, err);
+        // 'warning' is a documented validation level, but the Logger calls it 'warn'
+        Logger.dispatch((level === 'warning' ? 'warn' : level) as string, err);
         if (level === 'error') {
             throw new IllegalModelException(err, this.getParent().getModelFile(), this.ast.location);
         }

@@ -20,6 +20,7 @@ const { ModelManager } = require('../../src/modelmanager');
 const { Introspector } = require('../../src/introspect/introspector');
 const fs = require('fs');
 const Util = require('../composer/composermodelutility');
+const { Logger } = require('@accordproject/concerto-util');
 
 const should = require('chai').should();
 const sinon = require('sinon');
@@ -233,6 +234,38 @@ concept A {}`, 'test.cto');
             const modelDefinitions = fs.readFileSync('test/data/decorators/invalid-typeref.cto', 'utf8');
 
             (() => modelManager.addCTOModel(modelDefinitions)).should.not.throw();
+        });
+
+        const missingDecorator = `namespace test@1.0.0
+@Unknown
+concept Person {}`;
+        const invalidDecorator = `namespace test@1.0.0
+import concerto.decorator@1.0.0.Decorator
+concept Term extends Decorator { o String name }
+@Term(1)
+concept Person {}`;
+
+        // Watch the transports, not Logger.dispatch: a level without a transport prints nothing
+        const logWith = (option, level, model) => {
+            const transport = { error: sandbox.stub(), warn: sandbox.stub(), info: sandbox.stub() };
+            sandbox.replace(Logger, 'transports', [transport]);
+            new ModelManager({ decoratorValidation: { [option]: level } }).addCTOModel(model, 'test.cto');
+            return transport;
+        };
+
+        ['warn', 'warning'].forEach(level => {
+            it(`should log a warning for a missing decorator when validation is set to ${level}`, () => {
+                logWith('missingDecorator', level, missingDecorator).warn.calledOnce.should.be.true;
+            });
+
+            it(`should log a warning for an invalid decorator when validation is set to ${level}`, () => {
+                logWith('invalidDecorator', level, invalidDecorator).warn.calledOnce.should.be.true;
+            });
+        });
+
+        it('should log nothing when validation is set to off', () => {
+            const transport = logWith('invalidDecorator', 'off', invalidDecorator);
+            Object.values(transport).forEach(log => log.called.should.be.false);
         });
         it('should fail to validate type refs that are not defined locally', () => {
 
