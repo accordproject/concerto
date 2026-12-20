@@ -14,6 +14,8 @@
 
 import dayjs from '../dayjs-setup';
 import { NullUtil as Util } from '@accordproject/concerto-util';
+import ValidationException from '../serializer/validationexception';
+import { checkStrictDateTime } from '../datetimeutil';
 
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
@@ -21,6 +23,18 @@ import type ClassDeclaration from '../introspect/classdeclaration';
 import type BaseModelManager from '../basemodelmanager';
 import type Field from '../introspect/field';
 /* eslint-enable no-unused-vars */
+
+/**
+ * Factory option key for the JSON that is about to populate a new instance. Only
+ * the Serializer and JSONPopulator set it; it is not exported from the package.
+ * @private
+ */
+const POPULATION = Symbol('population');
+
+type Population = {
+    json: { [key: string]: unknown };
+    strict: boolean;
+};
 
 /**
  * Object is an instance with a namespace and a type.
@@ -134,9 +148,12 @@ class Typed {
 
     /**
      * Sets the fields to their default values, based on the model
+     * @param {Object} [population] - the JSON about to populate this instance, and
+     * whether its DateTimes must be strictly formatted
+     * @throws {ValidationException} if a DateTime default that is used is not valid
      * @private
      */
-    assignFieldDefaults(): void {
+    assignFieldDefaults(population?: Population): void {
         let classDeclaration = this.getClassDeclaration();
         let fields = classDeclaration.getProperties();
 
@@ -166,8 +183,20 @@ class Typed {
                 } else if (type === 'Boolean') {
                     this.setPropertyValue(field.getName(), (defaultValue === true));
                 } else if (type === 'DateTime') {
+                    const json = population?.json;
+                    const name = field.getName();
+                    // a value in the JSON replaces the default, so the default is not used
+                    if (json && Object.prototype.hasOwnProperty.call(json, name) && !Util.isNull(json[name])) {
+                        continue;
+                    }
                     const dateTime = dayjs.utc(defaultValue);
-                    this.setPropertyValue(field.getName(), dateTime);
+                    const valid = population?.strict === false
+                        ? dateTime.isValid()
+                        : checkStrictDateTime(String(defaultValue));
+                    if (!valid) {
+                        throw new ValidationException(`Invalid default value '${defaultValue}' for DateTime field '${field.getFullyQualifiedName()}'. Expected an existing date and time in the format YYYY-MM-DDTHH:mm:ss[Z].`);
+                    }
+                    this.setPropertyValue(name, dateTime);
                 } else {
                     // following precident set in jsonpopulator.js - if we get this far the field should be an enum
                     this.setPropertyValue(field.getName(), defaultValue);
@@ -210,5 +239,5 @@ class Typed {
     }
 }
 
-export { Typed };
+export { Typed, POPULATION };
 export default Typed;

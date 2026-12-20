@@ -110,5 +110,18 @@ function setCurrentTime(currentTime?: string | null, utcOffset?: number, strict 
     };
 }
 
-export { setCurrentTime, isValidDateTime };
+/**
+ * The strict DateTime rule: YYYY-MM-DDTHH:mm:ss[.sss] followed by Z or ±HH:mm,
+ * naming a real date and time.
+ *
+ * @param {string} value - the DateTime string
+ * @returns {boolean|null} null if the string does not have that format, false if
+ * it does but the date or time does not exist
+ */
+function checkStrictDateTime(value: string): boolean | null {
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/);
+    return match && isValidDateTime(match[1], match[2], match[3], match[4], match[5], match[6], match[7]);
+}
+
+export { setCurrentTime, isValidDateTime, checkStrictDateTime };
 export default { setCurrentTime };

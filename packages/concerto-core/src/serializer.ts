@@ -161,20 +161,23 @@ class Serializer {
 
         const classDeclaration = this.modelManager.getType(jsonObject.$class);
 
+        const populator = new JSONPopulator(options.acceptResourcesForRelationships === true, false, options.utcOffset, options.strictQualifiedDateTimes !== false);
+        const factoryOptions = populator.factoryOptions(jsonObject);
+
         // create a new instance, using the identifier field name as the ID.
         let resource;
         if (classDeclaration.isTransaction?.()) {
             resource = this.factory.newTransaction(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                jsonObject[classDeclaration.getIdentifierFieldName()], factoryOptions);
         } else if (classDeclaration.isEvent?.()) {
             resource = this.factory.newEvent(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                jsonObject[classDeclaration.getIdentifierFieldName()], factoryOptions);
         } else if (classDeclaration.isConcept?.()) {
             resource = this.factory.newConcept(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                jsonObject[classDeclaration.getIdentifierFieldName()], factoryOptions);
         } else if (classDeclaration.isMapDeclaration?.()) {
             throw new Error('Attempting to create a Map declaration is not supported.');
         } else if (classDeclaration.isEnum()) {
@@ -182,7 +185,7 @@ class Serializer {
         } else {
             resource = this.factory.newResource( classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                jsonObject[classDeclaration.getIdentifierFieldName()], factoryOptions);
         }
 
         // populate the resource based on the jsonObject
@@ -193,7 +196,6 @@ class Serializer {
             modelManager: this.modelManager,
             factory: this.factory,
         };
-        const populator = new JSONPopulator(options.acceptResourcesForRelationships === true, false, options.utcOffset, options.strictQualifiedDateTimes !== false);
         classDeclaration.accept(populator, parameters);
 
         // validate the resource against the model
