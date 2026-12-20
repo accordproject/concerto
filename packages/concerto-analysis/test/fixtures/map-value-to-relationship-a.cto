@@ -1,0 +1,10 @@
+namespace org.accordproject.concerto.test@1.2.3
+
+asset Item identified by itemId {
+    o String itemId
+}
+
+map Thing {
+    o String
+    o Item
+}

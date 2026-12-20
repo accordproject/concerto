@@ -29,10 +29,21 @@ const mapDeclarationTypeChanged: ComparerFactory = (context) => ({
             });
         }
 
-        if(a.getValue().getType() !== b.getValue().getType()) {
+        const aValue = a.getValue();
+        const bValue = b.getValue();
+
+        if (aValue.getType() !== bValue.getType()) {
             context.report({
                 key: 'map-value-type-changed',
-                message: `The map value type was changed to "${b.getValue().getType()}"`,
+                message: `The map value type was changed to "${bValue.getType()}"`,
+                element: b
+            });
+        } else if (aValue.isRelationship() !== bValue.isRelationship()) {
+            const fromKind = aValue.isRelationship() ? 'a relationship' : 'an object';
+            const toKind = bValue.isRelationship() ? 'a relationship' : 'an object';
+            context.report({
+                key: 'map-value-type-changed',
+                message: `The map value for "${b.getName()}" was changed from ${fromKind} to ${toKind}`,
                 element: b
             });
         }

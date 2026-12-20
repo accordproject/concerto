@@ -277,6 +277,45 @@ test('should detect a map value type changing from x to y', async () => {
     expect(results.result).toBe(CompareResult.MAJOR);
 });
 
+test('should detect a map value changing from an object to a relationship', async () => {
+    const [a, b] = await getModelFiles('map-value-to-relationship-a.cto', 'map-value-to-relationship-b.cto');
+    const updatedMap = b.getMapDeclarations().find(m => m.getName() === 'Thing');
+    expect(updatedMap).toBeDefined();
+
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value for "Thing" was changed from an object to a relationship',
+            element: updatedMap
+        })
+    ]));
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should detect a map value changing from a relationship to an object', async () => {
+    const [a, b] = await getModelFiles('map-value-to-relationship-b.cto', 'map-value-to-relationship-a.cto');
+    const updatedMap = b.getMapDeclarations().find(m => m.getName() === 'Thing');
+    expect(updatedMap).toBeDefined();
+
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toEqual(expect.arrayContaining([
+        expect.objectContaining({
+            key: 'map-value-type-changed',
+            message: 'The map value for "Thing" was changed from a relationship to an object',
+            element: updatedMap
+        })
+    ]));
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
+test('should report no findings when identical map uses a relationship value', async () => {
+    const [a, b] = await getModelFiles('map-value-to-relationship-b.cto', 'map-value-to-relationship-b.cto');
+    const results = new Compare().compare(a, b);
+    expect(results.findings).toHaveLength(0);
+    expect(results.result).toBe(CompareResult.NONE);
+});
+
 test('should detect a scalar extends changing from x to y', async () => {
     const [a, b] = await getModelFiles('scalar-added.cto', 'scalar-changed-extends.cto');
     const results = new Compare().compare(a, b);
