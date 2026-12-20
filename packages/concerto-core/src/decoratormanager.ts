@@ -746,6 +746,7 @@ class DecoratorManager {
             } else {
                 throw new IllegalModelException(
                     `Duplicate decorator ${decoratorName}`,
+                    undefined,
                     decoratedAst.location,
                 );
             }
