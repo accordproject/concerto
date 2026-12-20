@@ -437,7 +437,7 @@ class ResourceValidator {
                 }
                 break;
             case 'DateTime':
-                if(!(typeof obj === 'object' && typeof obj.isBefore === 'function')) {
+                if (!(typeof obj === 'object' && typeof obj?.isBefore === 'function' && typeof obj?.isValid === 'function' && obj.isValid())) {
                     invalid = true;
                 }
                 break;
