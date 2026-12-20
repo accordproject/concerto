@@ -232,6 +232,20 @@ describe('Factory', function() {
             should.not.equal(resource.validate, undefined);
         });
 
+        it('should create a concept with an array property of a scalar type with a default', () => {
+            const mm = new ModelManager({ strict: true });
+            mm.addCTOModel(`namespace org.acme.scalararray@1.0.0
+            scalar SSN extends String default="000-00-0000"
+            concept Person {
+                o SSN ssn
+                o SSN[] previousSsns
+            }`);
+            const localFactory = new Factory(mm);
+            const person = localFactory.newConcept('org.acme.scalararray@1.0.0', 'Person');
+            person.ssn.should.equal('000-00-0000');
+            should.equal(person.previousSsns, undefined);
+        });
+
     });
 
     describe('#newRelationship', function() {
