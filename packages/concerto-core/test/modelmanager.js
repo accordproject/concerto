@@ -307,6 +307,34 @@ describe('ModelManager', () => {
             }).should.throw('Unexpected properties for type concerto.metamodel@1.0.0.Model: undeclared');
         });
 
+        it('should not leak the metamodel namespace when AST validation fails', () => {
+            const basemodelmanager = new BaseModelManager({ metamodelValidation: true });
+            const ast = {
+                $class: `${MetaModelNamespace}.Model`,
+                namespace: 'org.acme@1.0.0',
+                undeclared: []
+            };
+            (() => {
+                basemodelmanager.addModel(ast, undefined, 'origFile');
+            }).should.throw('Unexpected properties for type concerto.metamodel@1.0.0.Model: undeclared');
+            should.not.exist(basemodelmanager.getModelFile(MetaModelNamespace));
+            basemodelmanager.getNamespaces().should.not.include(MetaModelNamespace);
+        });
+
+        it('should preserve the metamodel namespace on validation failure when addMetamodel is true', () => {
+            const basemodelmanager = new BaseModelManager({ metamodelValidation: true, addMetamodel: true });
+            const ast = {
+                $class: `${MetaModelNamespace}.Model`,
+                namespace: 'org.acme@1.0.0',
+                undeclared: []
+            };
+            (() => {
+                basemodelmanager.addModel(ast, undefined, 'origFile');
+            }).should.throw('Unexpected properties for type concerto.metamodel@1.0.0.Model: undeclared');
+            should.exist(basemodelmanager.getModelFile(MetaModelNamespace));
+            basemodelmanager.getNamespaces().should.include(MetaModelNamespace);
+        });
+
 
         it('should reject a non-canonical namespace version when adding a model', () => {
             const basemodelmanager = new BaseModelManager({ metamodelValidation: true });
