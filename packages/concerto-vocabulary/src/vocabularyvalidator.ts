@@ -39,6 +39,13 @@ function checkValueIsString(value: unknown, path: string, errors: VocabularyVali
     return true;
 }
 
+function checkKeyIsString(key: unknown, path: string, errors: VocabularyValidationError[]): string | null {
+    if (!checkValueIsString(key, path, errors)) {
+        return null;
+    }
+    return (key as YAML.Scalar).value as string;
+}
+
 function findPair(pairs: Pairs, key: string): YAML.Pair | undefined {
     return pairs.find(p => YAML.isScalar(p.key) && (p.key as YAML.Scalar).value === key) as YAML.Pair | undefined;
 }
@@ -67,8 +74,8 @@ const STRUCTURAL_KEYS = new Set(['namespace', 'locale', 'declarations']);
 // each must be a non-empty string scalar; sequences, mappings, booleans, numbers, and null are all invalid
 function validateTopLevelNonStructuralValues(pairs: Pairs, errors: VocabularyValidationError[]): void {
     for (const pair of pairs) {
-        const key = YAML.isScalar(pair.key) ? (pair.key as YAML.Scalar).value as string : null;
-        if (!key || STRUCTURAL_KEYS.has(key)) continue;
+        const key = checkKeyIsString(pair.key, 'top-level key', errors);
+        if (key === null || STRUCTURAL_KEYS.has(key)) continue;
         checkValueIsString(pair.value, key, errors);
     }
 }
@@ -88,8 +95,8 @@ function validatePropertyEntries(seq: YAML.YAMLSeq, declIndex: number, errors: V
             return;
         }
         for (const pair of propPairs) {
-            const key = YAML.isScalar(pair.key) ? (pair.key as YAML.Scalar).value as string : null;
-            if (!key) continue;
+            const key = checkKeyIsString(pair.key, `${path}.key`, errors);
+            if (key === null) continue;
             checkValueIsString(pair.value, `${path}.${key}`, errors);
         }
     });
@@ -111,12 +118,12 @@ function validateDeclarationEntries(seq: YAML.YAMLSeq, errors: VocabularyValidat
         }
         const primaryPair = declPairs[0];
         if (primaryPair) {
-            const key = YAML.isScalar(primaryPair.key) ? (primaryPair.key as YAML.Scalar).value as string : null;
-            if (key) checkValueIsString(primaryPair.value, `declarations[${i}].${key}`, errors);
+            const key = checkKeyIsString(primaryPair.key, `declarations[${i}].key`, errors);
+            if (key !== null) checkValueIsString(primaryPair.value, `declarations[${i}].${key}`, errors);
         }
         for (const pair of declPairs.slice(1)) {
-            const key = YAML.isScalar(pair.key) ? (pair.key as YAML.Scalar).value as string : null;
-            if (!key) continue;
+            const key = checkKeyIsString(pair.key, `declarations[${i}].key`, errors);
+            if (key === null) continue;
             if (key === 'properties') {
                 if (!YAML.isSeq(pair.value)) {
                     errors.push({ path: `declarations[${i}].properties`, message: `declarations[${i}].properties must be a sequence` });
