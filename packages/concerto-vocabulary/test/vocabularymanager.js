@@ -562,4 +562,76 @@ declarations:
         const vm = new VocabularyManager({ enableVocValidator: true });
         (() => vm.addVocabulary(yaml)).should.throw();
     });
+
+    describe('enableVocValidator - non-lowercase BCP-47 locales', () => {
+        const mixedCaseYaml = `namespace: org.acme@1.0.0
+locale: en-GB
+declarations:
+  - Vehicle: A road vehicle
+  - Truck: A lorry
+`;
+
+        it('retrieves vocabularies, terms, and resolves terms for mixed-case BCP-47 locales', () => {
+            const vm = new VocabularyManager({ enableVocValidator: true });
+            const voc = vm.addVocabulary(mixedCaseYaml);
+
+            voc.getLocale().should.equal('en-gb');
+            voc.getIdentifier().should.equal('org.acme@1.0.0/en-gb');
+
+            should.exist(vm.getVocabulary('org.acme@1.0.0', 'en-GB'));
+            should.exist(vm.getVocabulary('org.acme@1.0.0', 'en-gb'));
+            should.exist(vm.getVocabulary('org.acme@1.0.0', 'en-GB', { localeMatcher: 'lookup' }));
+
+            vm.getTerm('org.acme@1.0.0', 'en-GB', 'Truck').should.equal('A lorry');
+            vm.getTerm('org.acme@1.0.0', 'en-gb', 'Truck').should.equal('A lorry');
+            vm.getTerms('org.acme@1.0.0', 'en-GB', 'Truck').Truck.should.equal('A lorry');
+            vm.resolveTerm(modelManager, 'org.acme@1.0.0', 'en-GB', 'Truck').should.equal('A lorry');
+            vm.resolveTerms(modelManager, 'org.acme@1.0.0', 'en-GB', 'Truck').Truck.should.equal('A lorry');
+
+            vm.getVocabulariesForLocale('en-GB').length.should.equal(1);
+            vm.getVocabulariesForLocale('en-gb').length.should.equal(1);
+
+            vm.removeVocabulary('org.acme@1.0.0', 'en-GB');
+            should.not.exist(vm.getVocabulary('org.acme@1.0.0', 'en-gb'));
+        });
+
+        it('supports localeMatcher lookup fallback for uppercase base locales', () => {
+            const vm = new VocabularyManager({ enableVocValidator: true });
+            vm.addVocabulary(`namespace: org.acme@1.0.0
+locale: EN
+declarations:
+  - Vehicle: A road vehicle
+`);
+
+            const voc = vm.getVocabulary('org.acme@1.0.0', 'en-US', { localeMatcher: 'lookup' });
+            should.exist(voc);
+            voc.getTerm('Vehicle').should.equal('A road vehicle');
+            vm.getTerm('org.acme@1.0.0', 'en-GB', 'Vehicle').should.equal('A road vehicle');
+        });
+
+        it('rejects duplicate vocabularies that differ only by locale case', () => {
+            const vm = new VocabularyManager({ enableVocValidator: true });
+            vm.addVocabulary(mixedCaseYaml);
+
+            (() => vm.addVocabulary(`namespace: org.acme@1.0.0
+locale: en-gb
+declarations:
+  - Vehicle: Duplicate
+`)).should.throw('Vocabulary has already been added.');
+        });
+
+        it('findVocabulary matches mixed-case requested locales', () => {
+            const vm = new VocabularyManager({ enableVocValidator: true });
+            vm.addVocabulary(mixedCaseYaml);
+            vm.addVocabulary(`namespace: org.acme@1.0.0
+locale: EN
+declarations:
+  - Vehicle: Base vehicle
+`);
+            const vocs = vm.getVocabulariesForNamespace('org.acme@1.0.0');
+
+            VocabularyManager.findVocabulary('en-GB', vocs).getLocale().should.equal('en-gb');
+            VocabularyManager.findVocabulary('EN-US', vocs, { localeMatcher: 'lookup' }).getLocale().should.equal('en');
+        });
+    });
 });
