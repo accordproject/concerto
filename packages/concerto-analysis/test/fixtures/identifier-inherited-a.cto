@@ -1,0 +1,9 @@
+namespace org.accordproject.concerto.test@1.2.3
+
+concept Parent identified by contractId {
+  o String contractId
+  o String reference
+}
+
+concept Child extends Parent {
+}

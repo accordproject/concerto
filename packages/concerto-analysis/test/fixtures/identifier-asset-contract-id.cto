@@ -1,0 +1,6 @@
+namespace org.accordproject.concerto.test@1.2.3
+
+asset Thing identified by contractId {
+  o String contractId
+  o String reference
+}

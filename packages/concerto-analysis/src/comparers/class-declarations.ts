@@ -12,6 +12,7 @@
  * limitations under the License.
  */
 
+import { ClassDeclaration } from '@accordproject/concerto-core';
 import { getDeclarationType } from '../compare-utils';
 import { ComparerFactory } from '../comparer';
 
@@ -62,4 +63,54 @@ const classDeclarationTypeChanged: ComparerFactory = (context) => ({
     }
 });
 
-export const classDeclarationComparerFactories = [classDeclarationAdded, classDeclarationRemoved, classDeclarationTypeChanged];
+// Only the field named by the declaration's own `identified by` clause: an identifier that comes
+// from a super type is not considered, and neither is a bare `identified`, because that adds a
+// `$identifier` property whose addition or removal the property comparers already report.
+const getOwnIdentifyingField = (declaration: ClassDeclaration) =>
+    declaration.isExplicitlyIdentified() ? declaration.getIdentifierFieldName() : null;
+
+const classDeclarationIdentifierChanged: ComparerFactory = (context) => ({
+    compareClassDeclaration: (a, b) => {
+        if (!(a instanceof ClassDeclaration) || !(b instanceof ClassDeclaration)) {
+            return;
+        }
+        const aField = getOwnIdentifyingField(a);
+        const bField = getOwnIdentifyingField(b);
+        if (aField === bField) {
+            return;
+        }
+        const subject = `The ${getDeclarationType(a)} "${a.getName()}"`;
+        let message = `${subject} is now identified by "${bField}" instead of "${aField}"`;
+        if (!aField) {
+            message = `${subject} is now identified by "${bField}"`;
+        } else if (!bField) {
+            message = `${subject} is no longer identified by "${aField}"`;
+        }
+        context.report({ key: 'class-declaration-identifier-changed', message, element: a });
+    }
+});
+
+const classDeclarationAbstractChanged: ComparerFactory = (context) => ({
+    compareClassDeclaration: (a, b) => {
+        if (!(a instanceof ClassDeclaration) || !(b instanceof ClassDeclaration)) {
+            return;
+        }
+        if (a.isAbstract() === b.isAbstract()) {
+            return;
+        }
+        const [from, to] = a.isAbstract() ? ['abstract', 'concrete'] : ['concrete', 'abstract'];
+        context.report({
+            key: `class-declaration-${from}-to-${to}`,
+            message: `The ${getDeclarationType(a)} "${a.getName()}" was changed from ${from} to ${to}`,
+            element: a
+        });
+    }
+});
+
+export const classDeclarationComparerFactories = [
+    classDeclarationAdded,
+    classDeclarationRemoved,
+    classDeclarationTypeChanged,
+    classDeclarationIdentifierChanged,
+    classDeclarationAbstractChanged
+];
