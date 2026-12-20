@@ -20,7 +20,7 @@ import { MetaModelNamespace } from '@accordproject/concerto-metamodel';
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
 import type { IModels } from '@accordproject/concerto-metamodel';
-import type { DecoratorCommandTarget } from './types';
+import type { DecoratorCommandTarget, ModelManagerOptions } from './types';
 /* eslint-enable no-unused-vars */
 
 // $class value for decorator arguments that carry a string value
@@ -43,6 +43,16 @@ interface ExtractedDecorator {
     dcs: string;
 }
 
+/**
+ * Options for the DecoratorExtractor.
+ */
+interface DecoratorExtractorOptions {
+    // Options for the model manager created by extract(), usually those of the
+    // source model manager, including its decorator factories.
+    modelManagerOptions?: ModelManagerOptions;
+    [key: string]: unknown;
+}
+
 class DecoratorExtractor {
     extractionDictionary: Record<string, ExtractedDecorator[]>;
     removeDecoratorsFromModel: boolean;
@@ -51,6 +61,7 @@ class DecoratorExtractor {
     sourceModelAst: IModels;
     updatedModelAst: IModels;
     action: number;
+    modelManagerOptions: ModelManagerOptions | undefined;
     /**
      * The action to be performed to extract all, only vocab or only non-vocab decorators
      */
@@ -69,8 +80,9 @@ class DecoratorExtractor {
      * @param {Object} sourceModelAst - the ast of source models
      * @param {int} [action=DecoratorExtractor.Action.EXTRACT_ALL]  - the action to be performed
      * @param {object} [options] - decorator extractor options
+     * @param {object} [options.modelManagerOptions] - options for the model manager returned by extract, usually the source model manager's options and decorator factories
      */
-    constructor(removeDecoratorsFromModel: boolean, locale: string, dcs_version: string, sourceModelAst: IModels, action: number = DecoratorExtractor.Action.EXTRACT_ALL, options?: Record<string, unknown>) {
+    constructor(removeDecoratorsFromModel: boolean, locale: string, dcs_version: string, sourceModelAst: IModels, action: number = DecoratorExtractor.Action.EXTRACT_ALL, options?: DecoratorExtractorOptions) {
         this.extractionDictionary = {};
         this.removeDecoratorsFromModel = removeDecoratorsFromModel;
         this.locale = locale;
@@ -78,6 +90,7 @@ class DecoratorExtractor {
         this.sourceModelAst = sourceModelAst;
         this.updatedModelAst = sourceModelAst;
         this.action = Object.values(DecoratorExtractor.Action).includes(action)? action : DecoratorExtractor.Action.EXTRACT_ALL;
+        this.modelManagerOptions = options?.modelManagerOptions;
     }
 
     /**
@@ -529,7 +542,7 @@ class DecoratorExtractor {
     */
     extract() {
         this.processModels();
-        const updatedModelManager = new ModelManager();
+        const updatedModelManager = new ModelManager(this.modelManagerOptions);
         updatedModelManager.fromAst(this.updatedModelAst);
         const extractedDecosAndVocabs = this.transformDecoratorsAndVocabularies();
         return {
