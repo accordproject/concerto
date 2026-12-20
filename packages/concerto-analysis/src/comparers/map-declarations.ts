@@ -12,7 +12,32 @@
  * limitations under the License.
  */
 
+import { MapKeyType, MapValueType } from '@accordproject/concerto-core';
 import { ComparerFactory } from '../comparer';
+import { getFullyQualifiedTypeNameChange, TYPE_NAME_CHANGE_REASONS } from '../compare-utils';
+
+/**
+ * Builds the finding message for a map key or value whose type changed incompatibly,
+ * or returns undefined if the change is compatible. A change of short type name keeps
+ * the original message; a change of namespace or major namespace version (where the
+ * short name is unchanged) reports both fully qualified type names.
+ * @param {string} element 'key' or 'value'
+ * @param {MapKeyType | MapValueType} a the map element in the original model
+ * @param {MapKeyType | MapValueType} b the map element in the new model
+ * @returns {string | undefined} the finding message, or undefined if compatible
+ */
+function getMapTypeChangeMessage(element: 'key' | 'value', a: MapKeyType | MapValueType, b: MapKeyType | MapValueType): string | undefined {
+    if (a.getType() !== b.getType()) {
+        return `The map ${element} type was changed to "${b.getType()}"`;
+    }
+    const aFQTN = a.getFullyQualifiedTypeName();
+    const bFQTN = b.getFullyQualifiedTypeName();
+    const typeNameChange = getFullyQualifiedTypeNameChange(aFQTN, bFQTN);
+    if (!typeNameChange) {
+        return undefined;
+    }
+    return `The map ${element} type was changed from "${aFQTN}" to "${bFQTN}" (${TYPE_NAME_CHANGE_REASONS[typeNameChange]})`;
+}
 
 const mapDeclarationTypeChanged: ComparerFactory = (context) => ({
     compareMapDeclaration: (a, b) => {
@@ -21,18 +46,20 @@ const mapDeclarationTypeChanged: ComparerFactory = (context) => ({
             return;
         }
 
-        if(a.getKey().getType() !== b.getKey().getType()) {
+        const keyMessage = getMapTypeChangeMessage('key', a.getKey(), b.getKey());
+        if (keyMessage) {
             context.report({
                 key: 'map-key-type-changed',
-                message: `The map key type was changed to "${b.getKey().getType()}"`,
+                message: keyMessage,
                 element: b
             });
         }
 
-        if(a.getValue().getType() !== b.getValue().getType()) {
+        const valueMessage = getMapTypeChangeMessage('value', a.getValue(), b.getValue());
+        if (valueMessage) {
             context.report({
                 key: 'map-value-type-changed',
-                message: `The map value type was changed to "${b.getValue().getType()}"`,
+                message: valueMessage,
                 element: b
             });
         }
