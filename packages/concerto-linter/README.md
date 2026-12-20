@@ -190,6 +190,11 @@ Example Output :
 
 By default, results from namespaces matching `'concerto.*'` and `'org.accordproject.*'` are excluded from the output. You can customize this behavior using the `excludeNamespaces` option.
 
+Patterns are matched by namespace segment and ignore the namespace version:
+
+- A pattern ending in `.*` matches that namespace and any namespace nested beneath it. For example, `'com.acme.*'` matches `com.acme@1.0.0` and `com.acme.orders@2.1.0`, but not `com.acmecorp@1.0.0`.
+- Any other pattern is an exact match. `'com.acme'` matches every version of `com.acme`, while `'com.acme@1.0.0'` matches only that version.
+
 ```javascript
 // Override default namespace exclusions
 const results = await lintModel(ast, { 
