@@ -334,6 +334,7 @@ class BaseModelManager {
      * Concerto files have a single namespace. If a Concerto file with the
      * same namespace has already been added to the ModelManager then it
      * will be replaced.
+     * All model files are revalidated after an update, and the original file is restored if validation fails.
      * @param {string|ModelFile} modelFile - Model as a string or object
      * @param {string} [fileName] - a file name to associate with the model file
      * @param {boolean} [disableValidation] - If true then the model files are not validated
@@ -348,19 +349,29 @@ class BaseModelManager {
             let m = new ModelFile(this, ast as AstNode, modelFile, fileName);
             return this.updateModelFile(m,fileName,disableValidation);
         } else {
-            let existing = this.modelFiles[modelFile.getNamespace()];
+            const namespace = modelFile.getNamespace();
+            const existing = this.modelFiles[namespace];
             if (!existing) {
-                throw new Error(`Model file for namespace ${modelFile.getNamespace()} not found`);
+                throw new Error(`Model file for namespace ${namespace} not found`);
             }
             if (!modelFile.getVersion()) {
-                throw new Error(`Cannot update with an unversioned namespace: ${modelFile.getNamespace()}`);
+                throw new Error(`Cannot update with an unversioned namespace: ${namespace}`);
             }
-            if (!disableValidation) {
-                modelFile.validate();
+
+            this.modelFiles[namespace] = modelFile;
+            if (disableValidation) {
+                return modelFile;
             }
+
+            try {
+                this.validateModelFiles();
+            } catch (err) {
+                this.modelFiles[namespace] = existing;
+                throw err;
+            }
+
+            return modelFile;
         }
-        this.modelFiles[modelFile.getNamespace()] = modelFile;
-        return modelFile;
     }
 
     /**
