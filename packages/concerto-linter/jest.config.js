@@ -7,5 +7,7 @@ module.exports = {
     testPathIgnorePatterns: [
         './default-ruleset',
     ],
+    collectCoverageFrom: ['src/**/*.ts'],
+    coverageReporters: ['json', 'lcov', 'text-summary'],
 
 };

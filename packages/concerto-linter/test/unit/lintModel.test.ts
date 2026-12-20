@@ -1,5 +1,6 @@
 // tests/unit/index.test.ts
 import { jest } from '@jest/globals';
+import { Spectral, Document } from '@stoplight/spectral-core';
 import { lintModel } from '../../src/index';
 import * as configLoader from '../../src/config-loader';
 
@@ -79,6 +80,36 @@ describe('lintModel', () => {
         const results = await lintModel(model, config);
 
         expect(Array.isArray(results)).toBe(true);
+    });
+
+    test('should omit location nodes when linting a CTO string', async () => {
+        const model = `
+      namespace com.example@1.0.0
+
+      concept Person {
+        o String firstName
+      }
+    `;
+
+        mockedConfigLoader.resolveRulesetPath.mockResolvedValue(null);
+        const runSpy = jest.spyOn(Spectral.prototype, 'run');
+
+        try {
+            await lintModel(model, { ruleset: 'default' });
+            expect(runSpy).toHaveBeenCalledTimes(1);
+            const doc = runSpy.mock.calls[0][0] as Document<{
+                models: Array<{
+                    declarations: Array<{
+                        properties: Array<Record<string, unknown>>;
+                    }>;
+                }>;
+            }>;
+            expect(doc.data.models[0]).not.toHaveProperty('location');
+            expect(doc.data.models[0].declarations[0]).not.toHaveProperty('location');
+            expect(doc.data.models[0].declarations[0].properties[0]).not.toHaveProperty('location');
+        } finally {
+            runSpy.mockRestore();
+        }
     });
 
 });

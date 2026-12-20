@@ -32,6 +32,18 @@ interface CtoSyntaxError {
 }
 
 /**
+ * Resolves parser options with defaults applied (`skipLocationNodes: true`).
+ * @param {ParseOptions} [options] - optional parser options
+ * @return {ParseOptions} resolved parser options
+ */
+function resolveParseOptions(options?: ParseOptions): ParseOptions {
+    if (options?.skipLocationNodes === undefined) {
+        return { ...options, skipLocationNodes: true };
+    }
+    return options;
+}
+
+/**
  * Create a metamodel instance (i.e. JSON AST) object from a CTO string
  * @param {string} cto - the Concerto string
  * @param {string} [fileName] - an optional file name
@@ -41,11 +53,7 @@ interface CtoSyntaxError {
  */
 export function parse(cto: string, fileName?: string, options?: ParseOptions): IModel {
     try {
-        // Set default for skipLocationNodes to true if not specified
-        if (!options || options?.skipLocationNodes === undefined) {
-            options = { ...options, skipLocationNodes: true };
-        }
-        return Parser.parse(cto, options);
+        return Parser.parse(cto, resolveParseOptions(options));
     } catch(err: unknown) {
         const parseErr = err as CtoSyntaxError;
         if(parseErr.location && parseErr.location.start) {
@@ -61,16 +69,17 @@ export function parse(cto: string, fileName?: string, options?: ParseOptions): I
  * Parses an array of model files
  * @param {string[]} files - array of cto files
  * @param {Object} [options] - an optional options parameter
- * @param {string} [options.skipLocationNodes] - when true location nodes will be skipped in the metamodel AST
+ * @param {boolean} [options.skipLocationNodes] - default true, when true location nodes will be skipped in the metamodel AST
  * @return {IModels} the AST / metamodel
  */
 export function parseModels(files: string[], options?: ParseOptions): IModels {
+    const resolvedOptions = resolveParseOptions(options);
     const result: IModels = {
         $class: `${MetaModelNamespace}.Models`,
         models: [],
     };
     files.forEach((modelFile) => {
-        const metaModel: IModel = Parser.parse(modelFile, options);
+        const metaModel: IModel = Parser.parse(modelFile, resolvedOptions);
         result.models.push(metaModel);
     });
     return result;
