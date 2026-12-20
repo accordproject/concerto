@@ -298,9 +298,8 @@ class ClassDeclaration extends Declaration {
             ) {
                 field.validate(this);
             } else {
-                const typeFqn = field.getFullyQualifiedTypeName();
-                const classDecl = this.modelFile.getModelManager().getType(typeFqn);
-                field.validate(classDecl);
+                // Validate using the ModelFile where the property was originally declared.
+                field.validate(field.getParent());
             }
         }
     }
