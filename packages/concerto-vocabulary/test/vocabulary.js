@@ -243,4 +243,47 @@ describe('Vocabulary', () => {
             should.not.exist(terms);
         });
     });
+
+    describe('getTerm - identifiers that shadow Object.prototype', () => {
+        let voc;
+        beforeEach(() => {
+            voc = new Vocabulary({}, {
+                locale: 'en',
+                namespace: 'org.proto@1.0.0',
+                term: 'Proto',
+                declarations: [
+                    {
+                        Book: 'A book',
+                        description: 'About a book',
+                        properties: [
+                            { title: 'The title', description: 'About the title' }
+                        ]
+                    }
+                ]
+            });
+        });
+
+        it('returns the term for a declared identifier', () => {
+            voc.getTerm(undefined, undefined, 'term').should.equal('Proto');
+            voc.getTerm('Book', undefined, 'description').should.equal('About a book');
+            voc.getTerm('Book', 'title', 'description').should.equal('About the title');
+        });
+
+        it('does not return a built-in for a namespace identifier', () => {
+            should.not.exist(voc.getTerm(undefined, undefined, 'constructor'));
+        });
+
+        it('does not return a built-in for a declaration identifier', () => {
+            should.not.exist(voc.getTerm('Book', undefined, 'toString'));
+        });
+
+        it('does not return a built-in for a property identifier', () => {
+            should.not.exist(voc.getTerm('Book', 'title', 'hasOwnProperty'));
+        });
+
+        it('does not fail on a namespace identifier when there are no namespace terms', () => {
+            const bare = new Vocabulary({}, { locale: 'en', namespace: 'org.bare@1.0.0', declarations: [] });
+            should.not.exist(bare.getTerm(undefined, undefined, 'toString'));
+        });
+    });
 });
