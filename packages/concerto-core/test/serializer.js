@@ -726,4 +726,244 @@ describe('Serializer', () => {
         });
     });
 
+    describe('__proto__ property handling', () => {
+        let protoModelManager;
+        let protoFactory;
+        let protoSerializer;
+        const protoKey = '__proto__';
+
+        beforeEach(() => {
+            protoModelManager = new ModelManager();
+            protoModelManager.addCTOModel(`namespace org.example.proto@1.0.0
+
+            concept Payload {
+                o String __proto__ optional
+                o String normalField optional
+            }
+
+            concept RequiredPayload {
+                o String __proto__
+            }
+
+            concept NumericPayload {
+                o Integer __proto__
+            }
+
+            concept DefaultPayload {
+                o String __proto__ default="def-val"
+            }
+
+            concept Nested {
+                o String inner
+            }
+
+            concept ObjectPayload {
+                o Nested __proto__ optional
+            }
+
+            concept ArrayPayload {
+                o String[] __proto__ optional
+            }
+
+            asset IdentifiedPayload identified by __proto__ {
+                o String __proto__
+                o String label optional
+            }
+
+            concept HolderWithIdentified {
+                o IdentifiedPayload item optional
+                --> IdentifiedPayload ref optional
+            }
+
+            map ProtoMap {
+                o String
+                o String
+            }
+
+            concept MapHolder {
+                o ProtoMap dict
+            }`, 'proto.cto');
+            protoFactory = new Factory(protoModelManager);
+            protoSerializer = new Serializer(protoFactory, protoModelManager);
+        });
+
+        it('should preserve String __proto__ across deserialization, serialization, and JSON round-trip', () => {
+            const input = JSON.parse('{"$class":"org.example.proto@1.0.0.Payload","__proto__":"preserved-value","normalField":"ok"}');
+            const resource = protoSerializer.fromJSON(input);
+
+            Object.getPrototypeOf(resource).should.equal(Object.getPrototypeOf(protoFactory.newConcept('org.example.proto@1.0.0', 'Payload')));
+            Object.prototype.hasOwnProperty.call(resource, protoKey).should.equal(true);
+            resource[protoKey].should.equal('preserved-value');
+            resource.normalField.should.equal('ok');
+
+            const serialized = protoSerializer.toJSON(resource);
+            Object.getPrototypeOf(serialized).should.equal(Object.prototype);
+            Object.prototype.hasOwnProperty.call(serialized, protoKey).should.equal(true);
+            serialized[protoKey].should.equal('preserved-value');
+            serialized.normalField.should.equal('ok');
+
+            const jsonString = JSON.stringify(serialized);
+            const reparsed = JSON.parse(jsonString);
+            Object.prototype.hasOwnProperty.call(reparsed, protoKey).should.equal(true);
+            reparsed[protoKey].should.equal('preserved-value');
+
+            const rehydrated = protoSerializer.fromJSON(reparsed);
+            Object.prototype.hasOwnProperty.call(rehydrated, protoKey).should.equal(true);
+            rehydrated[protoKey].should.equal('preserved-value');
+
+            rehydrated.setPropertyValue(protoKey, 'updated-value');
+            rehydrated[protoKey].should.equal('updated-value');
+            (() => {
+                rehydrated.setPropertyValue(protoKey, 123);
+            }).should.throw(ValidationException);
+
+            const numInput = JSON.parse('{"$class":"org.example.proto@1.0.0.NumericPayload","__proto__":42}');
+            const numRes = protoSerializer.fromJSON(numInput);
+            Object.prototype.hasOwnProperty.call(numRes, protoKey).should.equal(true);
+            numRes[protoKey].should.equal(42);
+            const numSer = protoSerializer.toJSON(numRes);
+            Object.prototype.hasOwnProperty.call(numSer, protoKey).should.equal(true);
+            numSer[protoKey].should.equal(42);
+        });
+
+        it('should preserve object-valued __proto__ without mutating prototype of resource or serialized JSON', () => {
+            const input = JSON.parse('{"$class":"org.example.proto@1.0.0.ObjectPayload","__proto__":{"$class":"org.example.proto@1.0.0.Nested","inner":"abc"}}');
+            const resource = protoSerializer.fromJSON(input);
+            const expectedProto = Object.getPrototypeOf(protoFactory.newConcept('org.example.proto@1.0.0', 'ObjectPayload'));
+
+            Object.getPrototypeOf(resource).should.equal(expectedProto);
+            Object.prototype.hasOwnProperty.call(resource, protoKey).should.equal(true);
+            should.equal(resource.inner, undefined);
+            resource[protoKey].inner.should.equal('abc');
+
+            const serialized = protoSerializer.toJSON(resource);
+            Object.getPrototypeOf(serialized).should.equal(Object.prototype);
+            Object.prototype.hasOwnProperty.call(serialized, protoKey).should.equal(true);
+            serialized[protoKey].should.deep.equal({
+                $class: 'org.example.proto@1.0.0.Nested',
+                inner: 'abc',
+            });
+
+            const reparsed = JSON.parse(JSON.stringify(serialized));
+            const rehydrated = protoSerializer.fromJSON(reparsed);
+            rehydrated[protoKey].inner.should.equal('abc');
+            Object.getPrototypeOf(rehydrated).should.equal(expectedProto);
+        });
+
+        it('should handle omitted optional __proto__ and reject missing required or undeclared __proto__', () => {
+            const optionalResource = protoSerializer.fromJSON({ $class: 'org.example.proto@1.0.0.Payload' });
+            Object.prototype.hasOwnProperty.call(optionalResource, protoKey).should.equal(false);
+            const optionalSerialized = protoSerializer.toJSON(optionalResource);
+            Object.prototype.hasOwnProperty.call(optionalSerialized, protoKey).should.equal(false);
+            optionalSerialized.should.deep.equal({ $class: 'org.example.proto@1.0.0.Payload' });
+
+            (() => {
+                protoSerializer.fromJSON({ $class: 'org.example.proto@1.0.0.RequiredPayload' });
+            }).should.throw(ValidationException, /missing the required field "__proto__"/);
+
+            (() => {
+                const undeclaredInput = JSON.parse('{"$class":"org.example.proto@1.0.0.Nested","inner":"ok","__proto__":"evil"}');
+                protoSerializer.fromJSON(undeclaredInput);
+            }).should.throw(ValidationException, /Unexpected properties/);
+        });
+
+        it('should support default values for __proto__', () => {
+            const resource = protoFactory.newConcept('org.example.proto@1.0.0', 'DefaultPayload');
+            Object.prototype.hasOwnProperty.call(resource, protoKey).should.equal(true);
+            resource[protoKey].should.equal('def-val');
+
+            const serialized = protoSerializer.toJSON(resource);
+            Object.prototype.hasOwnProperty.call(serialized, protoKey).should.equal(true);
+            serialized[protoKey].should.equal('def-val');
+        });
+
+        it('should generate sample and empty instances with __proto__ fields safely', () => {
+            const sample = protoFactory.newConcept('org.example.proto@1.0.0', 'RequiredPayload', undefined, { generate: 'sample' });
+            Object.prototype.hasOwnProperty.call(sample, protoKey).should.equal(true);
+            sample[protoKey].should.be.a('string');
+            const serializedSample = protoSerializer.toJSON(sample);
+            Object.prototype.hasOwnProperty.call(serializedSample, protoKey).should.equal(true);
+            serializedSample[protoKey].should.equal(sample[protoKey]);
+
+            const sampleObj = protoFactory.newConcept('org.example.proto@1.0.0', 'ObjectPayload', undefined, {
+                generate: 'sample',
+                includeOptionalFields: true,
+            });
+            Object.prototype.hasOwnProperty.call(sampleObj, protoKey).should.equal(true);
+            Object.getPrototypeOf(sampleObj).should.equal(Object.getPrototypeOf(protoFactory.newConcept('org.example.proto@1.0.0', 'ObjectPayload')));
+            sampleObj[protoKey].inner.should.be.a('string');
+
+            const empty = protoFactory.newConcept('org.example.proto@1.0.0', 'RequiredPayload', undefined, { generate: 'empty' });
+            Object.prototype.hasOwnProperty.call(empty, protoKey).should.equal(true);
+            empty[protoKey].should.equal('');
+        });
+
+        it('should support array __proto__ via addArrayValue on ValidatedResource and Resource', () => {
+            const validated = protoFactory.newConcept('org.example.proto@1.0.0', 'ArrayPayload');
+            validated.addArrayValue(protoKey, 'a');
+            validated.addArrayValue(protoKey, 'b');
+            Object.prototype.hasOwnProperty.call(validated, protoKey).should.equal(true);
+            validated[protoKey].should.deep.equal(['a', 'b']);
+
+            const serialized = protoSerializer.toJSON(validated);
+            Object.prototype.hasOwnProperty.call(serialized, protoKey).should.equal(true);
+            serialized[protoKey].should.deep.equal(['a', 'b']);
+
+            const unvalidated = protoFactory.newConcept('org.example.proto@1.0.0', 'ArrayPayload', undefined, { disableValidation: true });
+            unvalidated.addArrayValue(protoKey, 'x');
+            unvalidated.addArrayValue(protoKey, 'y');
+            unvalidated[protoKey].should.deep.equal(['x', 'y']);
+
+            const reparsed = protoSerializer.fromJSON(JSON.parse(JSON.stringify(serialized)));
+            Object.prototype.hasOwnProperty.call(reparsed, protoKey).should.equal(true);
+            reparsed[protoKey].should.deep.equal(['a', 'b']);
+        });
+
+        it('should support explicit identifier named __proto__', () => {
+            const resource = protoFactory.newResource('org.example.proto@1.0.0', 'IdentifiedPayload', 'id-123');
+            Object.prototype.hasOwnProperty.call(resource, protoKey).should.equal(true);
+            resource.getIdentifier().should.equal('id-123');
+            resource[protoKey].should.equal('id-123');
+
+            const serialized = protoSerializer.toJSON(resource);
+            Object.prototype.hasOwnProperty.call(serialized, protoKey).should.equal(true);
+            serialized[protoKey].should.equal('id-123');
+
+            const reparsed = JSON.parse(JSON.stringify(serialized));
+            const rehydrated = protoSerializer.fromJSON(reparsed);
+            rehydrated.getIdentifier().should.equal('id-123');
+            rehydrated[protoKey].should.equal('id-123');
+
+            (() => {
+                protoSerializer.fromJSON({ $class: 'org.example.proto@1.0.0.IdentifiedPayload' });
+            }).should.throw(/Invalid or missing identifier/);
+
+            const nestedInput = JSON.parse('{"$class":"org.example.proto@1.0.0.HolderWithIdentified","item":{"$class":"org.example.proto@1.0.0.IdentifiedPayload","__proto__":"nested-id"},"ref":{"$class":"org.example.proto@1.0.0.IdentifiedPayload","__proto__":"rel-id"}}');
+            const holder = protoSerializer.fromJSON(nestedInput, { acceptResourcesForRelationships: true, validate: false });
+            holder.item.getIdentifier().should.equal('nested-id');
+            holder.ref.getIdentifier().should.equal('rel-id');
+
+            (() => {
+                const missingNestedId = JSON.parse('{"$class":"org.example.proto@1.0.0.HolderWithIdentified","item":{"$class":"org.example.proto@1.0.0.IdentifiedPayload"}}');
+                protoSerializer.fromJSON(missingNestedId);
+            }).should.throw(/Invalid or missing identifier/);
+
+            (() => {
+                const missingRelId = JSON.parse('{"$class":"org.example.proto@1.0.0.HolderWithIdentified","ref":{"$class":"org.example.proto@1.0.0.IdentifiedPayload"}}');
+                protoSerializer.fromJSON(missingRelId, { acceptResourcesForRelationships: true });
+            }).should.throw(/Invalid or missing identifier/);
+        });
+
+        it('should preserve __proto__ keys inside Map properties', () => {
+            const input = JSON.parse('{"$class":"org.example.proto@1.0.0.MapHolder","dict":{"__proto__":"map-val"}}');
+            const resource = protoSerializer.fromJSON(input);
+            resource.dict.get(protoKey).should.equal('map-val');
+
+            const serialized = protoSerializer.toJSON(resource);
+            Object.getPrototypeOf(serialized.dict).should.equal(Object.prototype);
+            Object.prototype.hasOwnProperty.call(serialized.dict, protoKey).should.equal(true);
+            serialized.dict[protoKey].should.equal('map-val');
+        });
+    });
+
 });

@@ -19,6 +19,7 @@ import JSONGenerator from './serializer/jsongenerator';
 import JSONPopulator from './serializer/jsonpopulator';
 import Typed from './model/typed';
 import ResourceValidator from './serializer/resourcevalidator';
+import ModelUtil from './modelutil';
 
 const { utcOffset: defaultUtcOffset } = DateTimeUtil.setCurrentTime();
 const baseDefaultOptions = {
@@ -162,19 +163,21 @@ class Serializer {
         const classDeclaration = this.modelManager.getType(jsonObject.$class);
 
         // create a new instance, using the identifier field name as the ID.
+        const idFieldName = classDeclaration.getIdentifierFieldName();
+        const resourceId = idFieldName ? ModelUtil.getOwnProperty(jsonObject, idFieldName) : undefined;
         let resource;
         if (classDeclaration.isTransaction?.()) {
             resource = this.factory.newTransaction(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                resourceId );
         } else if (classDeclaration.isEvent?.()) {
             resource = this.factory.newEvent(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                resourceId );
         } else if (classDeclaration.isConcept?.()) {
             resource = this.factory.newConcept(classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                resourceId );
         } else if (classDeclaration.isMapDeclaration?.()) {
             throw new Error('Attempting to create a Map declaration is not supported.');
         } else if (classDeclaration.isEnum()) {
@@ -182,7 +185,7 @@ class Serializer {
         } else {
             resource = this.factory.newResource( classDeclaration.getNamespace(),
                 classDeclaration.getName(),
-                jsonObject[classDeclaration.getIdentifierFieldName()] );
+                resourceId );
         }
 
         // populate the resource based on the jsonObject

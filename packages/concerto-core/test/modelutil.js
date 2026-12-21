@@ -243,4 +243,34 @@ describe('ModelUtil', function () {
             }).should.throw(/Invalid namespace/);
         });
     });
+
+    describe('#setOwnProperty and #getOwnProperty', function() {
+        it('should safely set and read __proto__ as an own data property without mutating prototype', function() {
+            const target = {};
+            const originalProto = Object.getPrototypeOf(target);
+            const protoKey = '__proto__';
+
+            ModelUtil.setOwnProperty(target, protoKey, 'preserved');
+            Object.prototype.hasOwnProperty.call(target, protoKey).should.equal(true);
+            Object.getPrototypeOf(target).should.equal(originalProto);
+            ModelUtil.getOwnProperty(target, protoKey).should.equal('preserved');
+
+            ModelUtil.setOwnProperty(target, protoKey, { nested: true });
+            Object.getPrototypeOf(target).should.equal(originalProto);
+            ModelUtil.getOwnProperty(target, protoKey).should.deep.equal({ nested: true });
+        });
+
+        it('should return undefined for __proto__ when not an own property', function() {
+            const target = {};
+            const protoKey = '__proto__';
+            (ModelUtil.getOwnProperty(target, protoKey) === undefined).should.equal(true);
+        });
+
+        it('should set and read ordinary property names normally', function() {
+            const target = {};
+            ModelUtil.setOwnProperty(target, 'normalProp', 42);
+            target.normalProp.should.equal(42);
+            ModelUtil.getOwnProperty(target, 'normalProp').should.equal(42);
+        });
+    });
 });

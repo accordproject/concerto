@@ -317,6 +317,38 @@ class ModelUtil {
     }
 
     /**
+     * Defines or updates an own enumerable, writable, configurable data property
+     * on an object without invoking inherited prototype setters such as
+     * `Object.prototype.__proto__`.
+     * @param {object} target - the target object
+     * @param {string} propertyName - the property name
+     * @param {*} value - the value to assign
+     * @private
+     */
+    static setOwnProperty(target: object, propertyName: string, value: unknown): void {
+        Object.defineProperty(target, propertyName, {
+            value,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+        });
+    }
+
+    /**
+     * Reads an own property value from an object without falling back to
+     * inherited properties such as `Object.prototype.__proto__`.
+     * @param {object} target - the target object
+     * @param {string} propertyName - the property name
+     * @return {*} the own property value, or undefined if not present
+     * @private
+     */
+    static getOwnProperty(target: object, propertyName: string): any {
+        return Object.prototype.hasOwnProperty.call(target, propertyName)
+            ? (target as Record<string, unknown>)[propertyName]
+            : undefined;
+    }
+
+    /**
      * Returns true if this Key is a valid Map Key.
      *
      * @param {Object} key - the Key of the Map Declaration

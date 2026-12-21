@@ -14,6 +14,7 @@
 
 import dayjs from '../dayjs-setup';
 import { NullUtil as Util } from '@accordproject/concerto-util';
+import ModelUtil from '../modelutil';
 
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
@@ -115,7 +116,7 @@ class Typed {
      * @param {string} value - the value of the property
      */
     setPropertyValue(propName, value) {
-        this[propName] = value;
+        ModelUtil.setOwnProperty(this, propName, value);
     }
 
     /**
@@ -124,11 +125,12 @@ class Typed {
      * @param {string} value - the value of the property
      */
     addArrayValue(propName, value) {
-        if(this[propName]) {
-            this[propName].push(value);
+        const existing = ModelUtil.getOwnProperty(this, propName);
+        if(existing) {
+            existing.push(value);
         }
         else {
-            this[propName] = [value];
+            ModelUtil.setOwnProperty(this, propName, [value]);
         }
     }
 

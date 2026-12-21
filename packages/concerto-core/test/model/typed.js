@@ -130,6 +130,41 @@ describe('Typed', () => {
             typed.double.should.equal(0.0);
         });
 
+        it('should assign default value for a field named __proto__', () => {
+            modelManager.addCTOModel(`namespace org.acme.defaults.proto@1.0.0
+            concept ProtoDefault {
+                o String __proto__ default="def-val"
+            }`);
+            const classDecl = modelManager.getType('org.acme.defaults.proto@1.0.0.ProtoDefault');
+            const typed = new Typed(modelManager, classDecl, 'org.acme.defaults.proto@1.0.0', 'ProtoDefault');
+            const originalProto = Object.getPrototypeOf(typed);
+            const protoKey = '__proto__';
+            typed.assignFieldDefaults();
+            Object.prototype.hasOwnProperty.call(typed, protoKey).should.be.true;
+            Object.getPrototypeOf(typed).should.equal(originalProto);
+            typed[protoKey].should.equal('def-val');
+        });
+
+    });
+
+    describe('#setPropertyValue and #addArrayValue with __proto__', () => {
+        it('should store and append __proto__ as own properties without altering prototype', () => {
+            const typed = new Typed(modelManager, baseAssetClassDecl, 'org.acme.base@1.0.0', 'BaseAsset');
+            const originalProto = Object.getPrototypeOf(typed);
+            const protoKey = '__proto__';
+
+            typed.setPropertyValue(protoKey, 'hello');
+            Object.prototype.hasOwnProperty.call(typed, protoKey).should.be.true;
+            typed[protoKey].should.equal('hello');
+            Object.getPrototypeOf(typed).should.equal(originalProto);
+
+            const arrTyped = new Typed(modelManager, baseAssetClassDecl, 'org.acme.base@1.0.0', 'BaseAsset');
+            arrTyped.addArrayValue(protoKey, 'first');
+            arrTyped.addArrayValue(protoKey, 'second');
+            Object.prototype.hasOwnProperty.call(arrTyped, protoKey).should.be.true;
+            arrTyped[protoKey].should.deep.equal(['first', 'second']);
+            Object.getPrototypeOf(arrTyped).should.equal(originalProto);
+        });
     });
 
 });

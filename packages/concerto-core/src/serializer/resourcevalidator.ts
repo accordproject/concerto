@@ -287,7 +287,7 @@ class ResourceValidator {
         const properties = toBeAssignedClassDeclaration.getProperties();
         for(let n=0; n < properties.length; n++) {
             const property = properties[n];
-            const value = obj[property.getName()];
+            const value = ModelUtil.getOwnProperty(obj, property.getName());
             if(!Util.isNull(value)) {
                 parameters.stack.push(value);
                 property.accept(this,parameters);

@@ -166,10 +166,11 @@ class JSONGenerator {
         const properties = classDeclaration.getProperties();
         for (let index in properties) {
             const property = properties[index];
-            const value = obj[property.getName()];
+            const propName = property.getName();
+            const value = ModelUtil.getOwnProperty(obj, propName);
             if (!Util.isNull(value)) {
                 parameters.stack.push(value);
-                result[property.getName()] = property.accept(this, parameters);
+                ModelUtil.setOwnProperty(result, propName, property.accept(this, parameters));
             }
         }
 

@@ -183,7 +183,7 @@ class JSONPopulator {
                 // validateProperties() above has already established that every
                 // name in `properties` resolves to a property on the declaration
                 const classProperty = classDeclaration.getProperty(property)!;
-                resourceObj[property] = classProperty.accept(this,parameters);
+                ModelUtil.setOwnProperty(resourceObj, property, classProperty.accept(this, parameters));
                 parameters.path?.pop();
             }
         });
@@ -338,8 +338,9 @@ class JSONPopulator {
 
                 // if this is identifiable, then we create a resource
                 if (declaration.isIdentified()) {
+                    const idFieldName = declaration.getIdentifierFieldName();
                     subResource = parameters.factory.newResource(declaration.getNamespace(),
-                        declaration.getName(), jsonItem[declaration.getIdentifierFieldName()] );
+                        declaration.getName(), idFieldName ? ModelUtil.getOwnProperty(jsonItem, idFieldName) : undefined);
                 } else {
                     // otherwise we create a concept
                     subResource = parameters.factory.newConcept(declaration.getNamespace(),
@@ -472,8 +473,9 @@ class JSONPopulator {
             const classDeclaration = parameters.modelManager.getType(jsonObjAsObject.$class);
 
             // create a new instance, using the identifier field name as the ID.
+            const idFieldName = classDeclaration.getIdentifierFieldName();
             let subResource = parameters.factory.newResource(classDeclaration.getNamespace(),
-                classDeclaration.getName(), jsonObjAsObject[classDeclaration.getIdentifierFieldName()] );
+                classDeclaration.getName(), idFieldName ? ModelUtil.getOwnProperty(jsonObjAsObject, idFieldName) : undefined);
             parameters.jsonStack.push(jsonObjAsObject);
             parameters.resourceStack.push(subResource);
             classDeclaration.accept(this, parameters);

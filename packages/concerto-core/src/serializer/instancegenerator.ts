@@ -64,9 +64,10 @@ class InstanceGenerator {
             if (!parameters.includeOptionalFields && property.isOptional()) {
                 continue;
             }
-            const value = obj[property.getName()];
+            const propName = property.getName();
+            const value = ModelUtil.getOwnProperty(obj, propName);
             if(Util.isNull(value)) {
-                obj[property.getName()] = property.accept(this,parameters);
+                ModelUtil.setOwnProperty(obj, propName, property.accept(this, parameters));
             }
         }
         return obj;
