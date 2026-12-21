@@ -123,19 +123,30 @@ class Vocabulary {
     getTerm(declarationName?: string, propertyName?: string, identifier?: string): string | number | boolean | null {
         if(!declarationName){
             const namespaceTerms = this.getNamespaceTerms();
-            return identifier ? namespaceTerms?.[identifier]:namespaceTerms?.term;
+            return identifier ? this.getOwnTerm(namespaceTerms, identifier):namespaceTerms?.term;
         }
         const decl = this.content.declarations.find((d: any) => Object.keys(d)[0] === declarationName);
         if(!decl) {
             return null;
         }
         if(!propertyName) {
-            return identifier ? decl[identifier] : decl[declarationName];
+            return identifier ? this.getOwnTerm(decl, identifier) : decl[declarationName];
         }
         else {
             const property = decl.properties ? decl.properties.find((d: any) => Object.prototype.hasOwnProperty.call(d, propertyName)) : null;
-            return property ? identifier ? property[identifier] : property[propertyName] : null;
+            return property ? identifier ? this.getOwnTerm(property, identifier) : property[propertyName] : null;
         }
+    }
+
+    /**
+     * Gets the term stored under an identifier, ignoring inherited keys
+     * @param {any} source the object holding the terms
+     * @param {string} identifier the identifier of the term
+     * @returns {string|number|boolean|undefined} the term or undefined if it does not exist
+     * @private
+     */
+    getOwnTerm(source: any, identifier: string): any {
+        return source && Object.prototype.hasOwnProperty.call(source, identifier) ? source[identifier] : undefined;
     }
 
     /**

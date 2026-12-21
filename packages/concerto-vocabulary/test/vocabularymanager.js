@@ -248,6 +248,14 @@ describe('VocabularyManager', () => {
         term.should.equal('蓝色');
     });
 
+    it('getTerm - lookup identifier that shadows Object.prototype', () => {
+        let term = vocabularyManager.getTerm('org.acme@1.0.0', 'en-gb', 'Vehicle', undefined, 'toString');
+        (term === null).should.be.true;
+
+        term = vocabularyManager.getTerm('org.acme@1.0.0', 'en-gb', 'Vehicle', 'vin', 'constructor');
+        (term === null).should.be.true;
+    });
+
     it('getTerm - lookup missing property', () => {
         const term = vocabularyManager.getTerm('org.acme@1.0.0', 'en-gb', 'Vehicle', 'foo');
         (term === null).should.be.true;
