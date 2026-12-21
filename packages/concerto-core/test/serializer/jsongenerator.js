@@ -326,7 +326,7 @@ describe('JSONGenerator', () => {
 
         let isEnumStub;
 
-        before(() => {
+        beforeEach(() => {
             isEnumStub = sandbox.stub(ModelUtil,'isEnum');
         });
 
