@@ -17,10 +17,11 @@ import type { IFunction, IFunctionResult } from '@stoplight/spectral-core';
 interface Declaration {
   name: string;
   isAbstract?: boolean;
-  superType?: { name: string };
+  superType?: { name: string; namespace?: string };
 }
 
 interface Model {
+  namespace?: string;
   declarations: Declaration[];
 }
 
@@ -28,7 +29,8 @@ interface Model {
  * Checks if each abstract declaration in the model has at least one concrete subclass.
  *
  * Iterates through the model's declarations, collects all abstract types,
- * and removes any abstract type that is extended by a concrete subclass.
+ * and walks up each concrete declaration's superType chain to remove any
+ * reachable abstract ancestors within the model.
  * Returns a result for each abstract type without a concrete subclass.
  *
  * @param {unknown} targetVal The AST model object containing declarations.
@@ -45,18 +47,41 @@ export const hasConcreteSubclass: IFunction = (
         throw new Error(`${targetVal} must be a valid AST for concerto model`);
     }
 
+    const model = targetVal as Model;
+    const modelNamespace = typeof model.namespace === 'string' ? model.namespace : undefined;
     const abstractNames = new Map<string, number>();
-    const allDeclarations = (targetVal as Model).declarations;
+    const declarationsByName = new Map<string, Declaration>();
+    const allDeclarations = model.declarations;
 
     for (const [index, decl] of allDeclarations.entries()) {
-        if (decl && decl.isAbstract && typeof decl.name === 'string') {
-            abstractNames.set(decl.name, index);
+        if (decl && typeof decl.name === 'string') {
+            declarationsByName.set(decl.name, decl);
+            if (decl.isAbstract) {
+                abstractNames.set(decl.name, index);
+            }
         }
     }
 
+    // Track visited ancestors across walks so shared chains and cycles run in O(N).
+    const visitedAncestors = new Set<string>();
+
     for (const decl of allDeclarations) {
-        if (decl && !decl.isAbstract && decl.superType && typeof decl.superType.name === 'string') {
-            abstractNames.delete(decl.superType.name);
+        if (!decl || decl.isAbstract) {
+            continue;
+        }
+        let current: Declaration | undefined = decl;
+        while (current?.superType && typeof current.superType.name === 'string') {
+            const superNamespace = current.superType.namespace;
+            if (typeof superNamespace === 'string' && modelNamespace && superNamespace !== modelNamespace) {
+                break;
+            }
+            const parentName = current.superType.name;
+            if (visitedAncestors.has(parentName)) {
+                break;
+            }
+            visitedAncestors.add(parentName);
+            abstractNames.delete(parentName);
+            current = declarationsByName.get(parentName);
         }
     }
     if (abstractNames.size > 0) {

@@ -1,0 +1,39 @@
+namespace org.example@1.0.0
+
+import org.external@1.0.0.ExternalBase
+
+abstract concept Animal {
+  o String name
+}
+
+abstract concept Mammal extends Animal {
+  o Boolean warmBlooded
+}
+
+concept Dog extends Mammal {
+  o String breed
+}
+
+abstract concept BaseNode {
+  o String id
+}
+
+abstract concept IntermediateNode extends BaseNode {
+  o String kind
+}
+
+abstract concept DetailedNode extends IntermediateNode {
+  o Integer level
+}
+
+concept ConcreteLeaf extends DetailedNode {
+  o String value
+}
+
+abstract concept LocalMiddle extends ExternalBase {
+  o String label
+}
+
+concept LocalConcrete extends LocalMiddle {
+  o String code
+}
