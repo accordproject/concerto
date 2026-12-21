@@ -58,6 +58,14 @@ describe('Property', () => {
             p.name.should.equal('null');
         });
 
+        it('should not throw for an identifier named __proto__', () => {
+            let p = new Property(mockClassDeclaration, {
+                $class: `${MetaModelNamespace}.StringProperty`,
+                name: '__proto__'
+            });
+            p.name.should.equal('__proto__');
+        });
+
         it('should save the incoming property type', () => {
             let p = new Property(mockClassDeclaration, {
                 $class: `${MetaModelNamespace}.ObjectProperty`,

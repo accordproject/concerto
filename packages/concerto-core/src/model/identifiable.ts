@@ -14,6 +14,7 @@
 
 import ResourceId from './resourceid';
 import Typed from './typed';
+import ModelUtil from '../modelutil';
 
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
@@ -82,7 +83,7 @@ class Identifiable extends Typed {
      * @return {string} The identifier for this object
      */
     getIdentifier() {
-        return this[this.$identifierFieldName];
+        return ModelUtil.getOwnProperty(this, this.$identifierFieldName);
     }
 
     /**
@@ -91,7 +92,7 @@ class Identifiable extends Typed {
      */
     setIdentifier(id) {
         this.$identifier = id;
-        this[this.$identifierFieldName] = id;
+        ModelUtil.setOwnProperty(this, this.$identifierFieldName, id);
     }
 
     /**

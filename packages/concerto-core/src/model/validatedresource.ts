@@ -14,6 +14,7 @@
 
 import { TypedStack } from '@accordproject/concerto-util';
 import Resource from './resource';
+import ModelUtil from '../modelutil';
 
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
@@ -103,8 +104,9 @@ class ValidatedResource extends Resource {
         }
 
         let newArray: unknown[] = [];
-        if(this[propName]) {
-            newArray = this[propName].slice(0);
+        const existing = ModelUtil.getOwnProperty(this, propName);
+        if(existing) {
+            newArray = existing.slice(0);
         }
         newArray.push(value);
         const parameters = {

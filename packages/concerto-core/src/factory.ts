@@ -149,7 +149,7 @@ class Factory {
 
         if (idField) {
             // if we have an identifier, we set it now
-            newObj[idField] = id;
+            ModelUtil.setOwnProperty(newObj, idField, id);
         }
 
         debug(method, 'Factory.newResource created ', id || 'valid');

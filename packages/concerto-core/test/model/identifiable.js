@@ -55,6 +55,27 @@ describe('Identifiable', function () {
             id.setIdentifier('321');
             id.getIdentifier().should.equal('321');
         });
+
+        it('should preserve explicit identifier named __proto__ without altering prototype', function () {
+            modelManager.addCTOModel(`namespace com.composer.proto@1.0.0
+            asset ProtoAsset identified by __proto__ {
+                o String __proto__
+            }`);
+            const protoDecl = modelManager.getType('com.composer.proto@1.0.0.ProtoAsset');
+            const protoKey = '__proto__';
+            const id = new Identifiable(modelManager, protoDecl, 'com.composer.proto@1.0.0', 'ProtoAsset', 'init-id');
+            const originalProto = Object.getPrototypeOf(id);
+
+            Object.prototype.hasOwnProperty.call(id, protoKey).should.be.true;
+            id.getIdentifier().should.equal('init-id');
+            id[protoKey].should.equal('init-id');
+            Object.getPrototypeOf(id).should.equal(originalProto);
+
+            id.setIdentifier('updated-id');
+            id.getIdentifier().should.equal('updated-id');
+            id[protoKey].should.equal('updated-id');
+            Object.getPrototypeOf(id).should.equal(originalProto);
+        });
     });
 
     describe('#accept', () => {
