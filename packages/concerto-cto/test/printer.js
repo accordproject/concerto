@@ -260,6 +260,64 @@ describe('parser', () => {
         result.should.not.include('Individual');
     });
 
+    it('Should skip trailing uri for ImportTypes with empty types array', () => {
+        const result = Printer.toCTO({
+            $class: 'concerto.metamodel@1.0.0.Model',
+            namespace: 'org.acme@1.0.0',
+            imports: [{
+                $class: 'concerto.metamodel@1.0.0.ImportTypes',
+                namespace: 'org.example@1.0.0',
+                types: [],
+                uri: 'https://example.org/models/example.cto'
+            }],
+            declarations: [],
+        });
+        result.should.not.include('import org.example');
+        result.should.not.include('from https://example.org/models/example.cto');
+        (() => Parser.parse(result)).should.not.throw();
+    });
+
+    it('Should skip trailing uri for ImportTypes with missing types', () => {
+        const result = Printer.toCTO({
+            $class: 'concerto.metamodel@1.0.0.Model',
+            namespace: 'org.acme@1.0.0',
+            imports: [{
+                $class: 'concerto.metamodel@1.0.0.ImportTypes',
+                namespace: 'org.example@1.0.0',
+                uri: 'https://example.org/models/example.cto'
+            }],
+            declarations: [],
+        });
+        result.should.not.include('import org.example');
+        result.should.not.include('from https://example.org/models/example.cto');
+        (() => Parser.parse(result)).should.not.throw();
+    });
+
+    it('Should keep valid sibling imports when skipping empty ImportTypes with uri', () => {
+        const result = Printer.toCTO({
+            $class: 'concerto.metamodel@1.0.0.Model',
+            namespace: 'org.acme@1.0.0',
+            imports: [
+                {
+                    $class: 'concerto.metamodel@1.0.0.ImportTypes',
+                    namespace: 'org.example@1.0.0',
+                    types: [],
+                    uri: 'https://example.org/models/empty.cto'
+                },
+                {
+                    $class: 'concerto.metamodel@1.0.0.ImportTypes',
+                    namespace: 'org.other@1.0.0',
+                    types: ['Address'],
+                    uri: 'https://example.org/models/other.cto'
+                }
+            ],
+            declarations: [],
+        });
+        result.should.not.include('empty.cto');
+        result.should.include('import org.other@1.0.0.{Address} from https://example.org/models/other.cto');
+        (() => Parser.parse(result)).should.not.throw();
+    });
+
     it('Should not print aliases for types that were filtered out', () => {
         const result = Printer.toCTO({
             $class: 'concerto.metamodel@1.0.0.Model',
