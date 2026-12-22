@@ -135,9 +135,37 @@ class ResourceValidator {
             const fqn = modelFile.getFullyQualifiedTypeName(typeName);
             thing = parameters.modelManager.getType(fqn);
 
-            if (thing?.isClassDeclaration?.()) {
+            if (thing?.isEnum?.()) {
                 parameters.stack.push(value);
                 thing.accept(this, parameters);
+                return;
+            }
+
+            if (thing?.isClassDeclaration?.()) {
+                let classDeclaration = thing;
+                if (value instanceof Identifiable) {
+                    try {
+                        classDeclaration = parameters.modelManager.getType(value.getFullyQualifiedType());
+                    } catch (err) {
+                        ResourceValidator.reportFieldTypeViolation(parameters.rootResourceIdentifier, type.getName(), value, type);
+                    }
+
+                    if (!ModelUtil.isAssignableTo(classDeclaration.getModelFile(), classDeclaration.getFullyQualifiedName(), type)) {
+                        ResourceValidator.reportInvalidFieldAssignment(parameters.rootResourceIdentifier, type.getName(), value, type);
+                    }
+                } else {
+                    ResourceValidator.reportFieldTypeViolation(parameters.rootResourceIdentifier, type.getName(), value, type);
+                }
+
+                const savedRootResourceIdentifier = parameters.rootResourceIdentifier;
+                const savedCurrentIdentifier = parameters.currentIdentifier;
+                parameters.stack.push(value);
+                try {
+                    classDeclaration.accept(this, parameters);
+                } finally {
+                    parameters.rootResourceIdentifier = savedRootResourceIdentifier;
+                    parameters.currentIdentifier = savedCurrentIdentifier;
+                }
                 return;
             }
 
@@ -533,12 +561,12 @@ class ResourceValidator {
      * @param {string} id - the identifier of this instance.
      * @param {string} propName - the name of the field.
      * @param {*} value - the value of the field.
-     * @param {Field} field - the field
+     * @param {Field|RelationshipDeclaration|MapValueType} field - the field
      * @throws {ValidationException} the exception
      * @private
      */
     static reportFieldTypeViolation(id, propName, value, field) {
-        let isArray = field.isArray() ? '[]' : '';
+        let isArray = field.isArray?.() ? '[]' : '';
         let typeOfValue: string = typeof value;
 
         if(value instanceof Identifiable) {
@@ -680,7 +708,7 @@ class ResourceValidator {
      * @param {string} resourceId - the id of the resource being validated
      * @param {string} propName - the name of the property that is being assigned
      * @param {*} obj - the Field
-     * @param {Field} field - the Field
+     * @param {Field|RelationshipDeclaration|MapValueType} field - the Field
      * @throws {ValidationException} the validation exception
      * @private
      */
@@ -688,7 +716,7 @@ class ResourceValidator {
         let formatter = Globalize.messageFormatter('resourcevalidator-invalidfieldassignment');
         let typeName = field.getFullyQualifiedTypeName();
 
-        if(field.isArray()) {
+        if(field.isArray?.()) {
             typeName += '[]';
         }
 

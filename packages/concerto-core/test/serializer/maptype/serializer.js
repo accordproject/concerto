@@ -18,6 +18,7 @@ const { Factory } = require('../../../src/factory');
 const { ModelManager } = require('../../../src/modelmanager');
 const { Resource } = require('../../../src/model/resource');
 const { Serializer } = require('../../../src/serializer');
+const { ValidationException } = require('../../../src/serializer/validationexception');
 const Util = require('../../composer/composermodelutility');
 const dayjs = require('dayjs');
 const utc = require('dayjs/plugin/utc');
@@ -1784,6 +1785,231 @@ describe('Serializer', () => {
             const json = arrSerializer.toJSON(generated);
             json.dicts.should.be.an('array').that.is.not.empty;
             json.dicts.forEach(entry => entry.should.be.an('object'));
+        });
+    });
+
+    describe('Map value assignability validation', () => {
+        let animalModelManager;
+        let animalFactory;
+        let animalSerializer;
+
+        beforeEach(() => {
+            animalModelManager = new ModelManager({ strict: true });
+            animalModelManager.addCTOModel(`
+            namespace org.acme.animals@1.0.0
+
+            concept Bird identified by id {
+                o String id
+                o String name
+            }
+
+            concept Eagle extends Bird {
+                o Double wingspan
+            }
+
+            concept Fish identified by id {
+                o String id
+                o String species
+            }
+
+            map BirdMap {
+                o String
+                o Bird
+            }
+
+            map BirdRelMap {
+                o String
+                --> Bird
+            }
+
+            concept Zoo identified by id {
+                o String id
+                o BirdMap birds optional
+                o BirdRelMap birdRels optional
+            }
+            `, 'animals.cto');
+
+            animalModelManager.addCTOModel(`
+            namespace org.acme.exotic@1.0.0
+
+            import org.acme.animals@1.0.0.Bird
+
+            concept Parrot extends Bird {
+                o Boolean talks
+            }
+            `, 'exotic.cto');
+
+            animalFactory = new Factory(animalModelManager);
+            animalSerializer = new Serializer(animalFactory, animalModelManager);
+        });
+
+        it('should throw ValidationException (not TypeError) when relationship-valued map holds wrong target on fromJSON and toJSON', () => {
+            const expectedMessage = 'Instance "org.acme.animals@1.0.0.Zoo#zoo1" has a property "BirdRelMap" with type "org.acme.animals@1.0.0.Fish" that is not derived from "org.acme.animals@1.0.0.Bird".';
+
+            let fromJsonErr;
+            try {
+                animalSerializer.fromJSON({
+                    $class: 'org.acme.animals@1.0.0.Zoo',
+                    id: 'zoo1',
+                    birdRels: {
+                        bad: 'resource:org.acme.animals@1.0.0.Fish#f1'
+                    }
+                });
+            } catch (err) {
+                fromJsonErr = err;
+            }
+            if (!fromJsonErr) {
+                throw new Error('Expected fromJSON to throw ValidationException');
+            }
+            fromJsonErr.should.be.an.instanceOf(ValidationException);
+            fromJsonErr.should.not.be.an.instanceOf(TypeError);
+            fromJsonErr.message.should.equal(expectedMessage);
+
+            const zoo = animalFactory.newConcept('org.acme.animals@1.0.0', 'Zoo', 'zoo1');
+            zoo.birdRels = new Map([
+                ['bad', animalFactory.newRelationship('org.acme.animals@1.0.0', 'Fish', 'f1')]
+            ]);
+
+            let toJsonErr;
+            try {
+                animalSerializer.toJSON(zoo);
+            } catch (err) {
+                toJsonErr = err;
+            }
+            if (!toJsonErr) {
+                throw new Error('Expected toJSON to throw ValidationException');
+            }
+            toJsonErr.should.be.an.instanceOf(ValidationException);
+            toJsonErr.should.not.be.an.instanceOf(TypeError);
+            toJsonErr.message.should.equal(expectedMessage);
+        });
+
+        it('should allow valid same-namespace and cross-namespace subtypes in relationship-valued map on fromJSON and toJSON', () => {
+            const inputJson = {
+                $class: 'org.acme.animals@1.0.0.Zoo',
+                id: 'zoo1',
+                birdRels: {
+                    eagle: 'resource:org.acme.animals@1.0.0.Eagle#e1',
+                    parrot: 'resource:org.acme.exotic@1.0.0.Parrot#p1'
+                }
+            };
+
+            const zoo = animalSerializer.fromJSON(inputJson);
+            zoo.birdRels.get('eagle').getFullyQualifiedType().should.equal('org.acme.animals@1.0.0.Eagle');
+            zoo.birdRels.get('parrot').getFullyQualifiedType().should.equal('org.acme.exotic@1.0.0.Parrot');
+
+            const outputJson = animalSerializer.toJSON(zoo);
+            outputJson.should.deep.equal(inputJson);
+        });
+
+        it('should throw ValidationException (not TypeError) when concept-valued map holds unrelated concept on fromJSON and toJSON', () => {
+            const expectedMessage = 'Instance "org.acme.animals@1.0.0.Zoo#zoo1" has a property "BirdMap" with type "org.acme.animals@1.0.0.Fish" that is not derived from "org.acme.animals@1.0.0.Bird".';
+
+            let fromJsonErr;
+            try {
+                animalSerializer.fromJSON({
+                    $class: 'org.acme.animals@1.0.0.Zoo',
+                    id: 'zoo1',
+                    birds: {
+                        good: { $class: 'org.acme.animals@1.0.0.Bird', id: 'b1', name: 'Robin' },
+                        bad: { $class: 'org.acme.animals@1.0.0.Fish', id: 'f1', species: 'Salmon' }
+                    }
+                });
+            } catch (err) {
+                fromJsonErr = err;
+            }
+            if (!fromJsonErr) {
+                throw new Error('Expected fromJSON to throw ValidationException');
+            }
+            fromJsonErr.should.be.an.instanceOf(ValidationException);
+            fromJsonErr.should.not.be.an.instanceOf(TypeError);
+            fromJsonErr.message.should.equal(expectedMessage);
+
+            const bird = animalFactory.newConcept('org.acme.animals@1.0.0', 'Bird', 'b1');
+            bird.name = 'Robin';
+            const fish = animalFactory.newConcept('org.acme.animals@1.0.0', 'Fish', 'f1');
+            fish.species = 'Salmon';
+            const zoo = animalFactory.newConcept('org.acme.animals@1.0.0', 'Zoo', 'zoo1');
+            zoo.birds = new Map([
+                ['good', bird],
+                ['bad', fish]
+            ]);
+
+            let toJsonErr;
+            try {
+                animalSerializer.toJSON(zoo);
+            } catch (err) {
+                toJsonErr = err;
+            }
+            if (!toJsonErr) {
+                throw new Error('Expected toJSON to throw ValidationException');
+            }
+            toJsonErr.should.be.an.instanceOf(ValidationException);
+            toJsonErr.should.not.be.an.instanceOf(TypeError);
+            toJsonErr.message.should.equal(expectedMessage);
+        });
+
+        it('should throw ValidationException (not TypeError) when concept-valued map holds non-Identifiable or Relationship value on toJSON', () => {
+            const cases = [
+                {
+                    name: 'string',
+                    value: 'not-a-bird',
+                    expectedMessage: 'Model violation in the "org.acme.animals@1.0.0.Zoo#zoo1" instance. The field "BirdMap" has a value of ""not-a-bird"" (type of value: "string"). Expected type of value: "Bird".'
+                },
+                {
+                    name: 'plain object',
+                    value: { $class: 'org.acme.animals@1.0.0.Bird', id: 'b1', name: 'Robin' },
+                    expectedMessage: 'Model violation in the "org.acme.animals@1.0.0.Zoo#zoo1" instance. The field "BirdMap" has a value of "{"$class":"org.acme.animals@1.0.0.Bird","id":"b1","name":"Robin"}" (type of value: "object"). Expected type of value: "Bird".'
+                },
+                {
+                    name: 'null',
+                    value: null,
+                    expectedMessage: 'Model violation in the "org.acme.animals@1.0.0.Zoo#zoo1" instance. The field "BirdMap" has a value of "null" (type of value: "object"). Expected type of value: "Bird".'
+                },
+                {
+                    name: 'Relationship',
+                    value: animalFactory.newRelationship('org.acme.animals@1.0.0', 'Bird', 'b1'),
+                    expectedMessage: 'Model violation in the "org.acme.animals@1.0.0.Zoo#zoo1" instance. Class "org.acme.animals@1.0.0.Bird" has the value of "Relationship {id=org.acme.animals@1.0.0.Bird#b1}". Expected a "Resource" or a "Concept".'
+                }
+            ];
+
+            for (const testCase of cases) {
+                const zoo = animalFactory.newConcept('org.acme.animals@1.0.0', 'Zoo', 'zoo1');
+                zoo.birds = new Map([['bad', testCase.value]]);
+
+                let err;
+                try {
+                    animalSerializer.toJSON(zoo);
+                } catch (caught) {
+                    err = caught;
+                }
+                if (!err) {
+                    throw new Error(`Expected toJSON to throw ValidationException for ${testCase.name}`);
+                }
+                err.should.be.an.instanceOf(ValidationException);
+                err.should.not.be.an.instanceOf(TypeError);
+                err.message.should.equal(testCase.expectedMessage);
+            }
+        });
+
+        it('should allow valid same-namespace and cross-namespace polymorphic subtypes in concept-valued map on fromJSON and toJSON', () => {
+            const inputJson = {
+                $class: 'org.acme.animals@1.0.0.Zoo',
+                id: 'zoo1',
+                birds: {
+                    eagle: { $class: 'org.acme.animals@1.0.0.Eagle', id: 'e1', name: 'Baldy', wingspan: 2.1 },
+                    parrot: { $class: 'org.acme.exotic@1.0.0.Parrot', id: 'p1', name: 'Polly', talks: true }
+                }
+            };
+
+            const zoo = animalSerializer.fromJSON(inputJson);
+            zoo.birds.get('eagle').getFullyQualifiedType().should.equal('org.acme.animals@1.0.0.Eagle');
+            zoo.birds.get('eagle').wingspan.should.equal(2.1);
+            zoo.birds.get('parrot').getFullyQualifiedType().should.equal('org.acme.exotic@1.0.0.Parrot');
+            zoo.birds.get('parrot').talks.should.equal(true);
+
+            const outputJson = animalSerializer.toJSON(zoo);
+            outputJson.should.deep.equal(inputJson);
         });
     });
 });
