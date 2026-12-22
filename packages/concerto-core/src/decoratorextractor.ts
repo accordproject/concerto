@@ -296,7 +296,7 @@ class DecoratorExtractor {
                 vocabObject.namespace.term = this.quoteStringValue(dcs.arguments[0].value, dcs.arguments[0].$class);
             }
             else {
-                const extensionKey = dcs.name.split('Term_')[1];
+                const extensionKey = dcs.name.substring('Term_'.length);
                 if(extensionKey === 'namespace' || extensionKey === 'locale' || extensionKey === 'declarations'){
                     throw new Error(`Invalid vocabulary key: ${extensionKey}. The key should not be one of the reserved keys: namespace, locale, declarations`);
                 }
@@ -315,7 +315,7 @@ class DecoratorExtractor {
                 propVocab.term = this.quoteStringValue(dcs.arguments[0].value, dcs.arguments[0].$class);
             }
             else {
-                const extensionKey = dcs.name.split('Term_')[1];
+                const extensionKey = dcs.name.substring('Term_'.length);
                 if(extensionKey === vocabTarget.property){
                     throw new Error(`Invalid vocabulary key: "${extensionKey}". The key should not be the name of the current property.`);
                 }
@@ -332,7 +332,7 @@ class DecoratorExtractor {
                 mapVocab.term = this.quoteStringValue(dcs.arguments[0].value, dcs.arguments[0].$class);
             }
             else {
-                const extensionKey = dcs.name.split('Term_')[1];
+                const extensionKey = dcs.name.substring('Term_'.length);
                 if(extensionKey === vocabTarget.mapElement){
                     throw new Error(`Invalid vocabulary key: "${extensionKey}". The key should not be the name of the current property.`);
                 }
@@ -345,7 +345,7 @@ class DecoratorExtractor {
                 vocabObject.declarations[vocabTarget.declaration].term = this.quoteStringValue(dcs.arguments[0].value, dcs.arguments[0].$class);
             }
             else {
-                const extensionKey = dcs.name.split('Term_')[1];
+                const extensionKey = dcs.name.substring('Term_'.length);
                 if(extensionKey === 'properties' || extensionKey === vocabTarget.declaration){
                     throw new Error(`Invalid vocabulary key: "${extensionKey}". The key cannot be a reserved word such as "properties" or the name of the current declaration.`);
                 }
