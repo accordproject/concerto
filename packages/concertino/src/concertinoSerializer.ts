@@ -458,16 +458,26 @@ export function dispatchDeclaration(object: any, context: { modelNamespace: stri
  */
 export function getInheritanceChain(declaration: IConcertinoConceptDeclaration, concertino: IConcertino): string[] {
     const chain: string[] = [];
-    const stack = [...(declaration.extends || [])];
+    const visited = new Set<string>();
+    const stack = [...(declaration.extends || [])].reverse();
     while (stack.length > 0) {
         const parent = stack.pop();
         if (parent === undefined) {
             throw new Error('Parent is undefined');
         }
-        chain.push(parent);
+        if (visited.has(parent)) {
+            continue;
+        }
+        visited.add(parent);
         const parentDeclaration = concertino.declarations[parent] as IConcertinoConceptDeclaration;
+        if (parentDeclaration === declaration) {
+            continue;
+        }
+        chain.push(parent);
         if (parentDeclaration && parentDeclaration.extends) {
-            stack.push(...parentDeclaration.extends);
+            for (let i = parentDeclaration.extends.length - 1; i >= 0; i--) {
+                stack.push(parentDeclaration.extends[i]);
+            }
         }
     }
     return chain;
@@ -507,13 +517,15 @@ function convertToConcertino(metamodel: IModels): IConcertino {
             if (concept.extends) {
                 concept.extends = getInheritanceChain(concept, concertino);
                 const inheritedProperties: Record<string, IConcertinoProperty> = {};
-                concept.extends.forEach((parent) => {
+                [...concept.extends].reverse().forEach((parent) => {
                     const currentParent = concertino.declarations[parent];
                     if (currentParent && 'properties' in currentParent && currentParent.properties) {
                         const currentParentProperties = Object.fromEntries(
-                            Object.entries(currentParent.properties).map(([key, value]) => {
-                                return [key, { ...value, inheritedFrom: parent }];
-                            })
+                            Object.entries(currentParent.properties)
+                                .filter(([, value]) => value !== undefined && value.inheritedFrom === undefined)
+                                .map(([key, value]) => {
+                                    return [key, { ...value, inheritedFrom: parent }];
+                                })
                         );
                         Object.assign(inheritedProperties, currentParentProperties);
                     }
