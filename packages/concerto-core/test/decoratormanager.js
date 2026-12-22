@@ -57,6 +57,49 @@ describe('DecoratorManager', () => {
                 DecoratorManager.validate( { invalid: true });
             }).should.throw(/Invalid JSON data/);
         });
+
+        it('should reject a non-DecoratorCommandSet type from the DCS model', function() {
+            let error;
+            try {
+                DecoratorManager.validate({
+                    $class: 'org.accordproject.decoratorcommands@0.4.0.CommandTarget'
+                });
+            } catch (err) {
+                error = err;
+            }
+
+            chai.expect(error).to.be.instanceOf(Error);
+            chai.expect(error).not.to.be.instanceOf(TypeError);
+            chai.expect(error.message).to.equal(
+                'Expected a DecoratorCommandSet, received "org.accordproject.decoratorcommands@0.4.0.CommandTarget".'
+            );
+        });
+
+        it('should reject a user-defined concept from modelFiles', function() {
+            const testModelManager = new ModelManager();
+            testModelManager.addCTOModel(
+                'namespace org.acme@1.0.0\nconcept DecoratorCommandSet {}\nconcept MyConcept {}',
+                'user-defined.cto'
+            );
+
+            [
+                'org.acme@1.0.0.DecoratorCommandSet',
+                'org.acme@1.0.0.MyConcept'
+            ].forEach((type) => {
+                let error;
+                try {
+                    DecoratorManager.validate({ $class: type }, testModelManager.getModelFiles());
+                } catch (err) {
+                    error = err;
+                }
+
+                chai.expect(error).to.be.instanceOf(Error);
+                chai.expect(error).not.to.be.instanceOf(TypeError);
+                chai.expect(error.message).to.equal(
+                    `Expected a DecoratorCommandSet, received "${type}".`
+                );
+            });
+        });
     });
 
     describe('#decorateModels', function() {
@@ -1357,6 +1400,23 @@ describe('DecoratorManager', () => {
                     DecoratorManager.jsonToYaml(JSON.parse(value));
                 }).should.throw();
             });
+        });
+
+        it('should reject a non-DecoratorCommandSet type instead of throwing TypeError', function(){
+            let error;
+            try {
+                DecoratorManager.jsonToYaml({
+                    $class: 'org.accordproject.decoratorcommands@0.4.0.CommandTarget'
+                });
+            } catch (err) {
+                error = err;
+            }
+
+            chai.expect(error).to.be.instanceOf(Error);
+            chai.expect(error).not.to.be.instanceOf(TypeError);
+            chai.expect(error.message).to.equal(
+                'Expected a DecoratorCommandSet, received "org.accordproject.decoratorcommands@0.4.0.CommandTarget".'
+            );
         });
     });
 
