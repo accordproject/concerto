@@ -378,6 +378,70 @@ describe('ResourceValidator', function () {
                 mapDeclaration.accept(resourceValidator,parameters );
             }).should.throw('Model violation in org.acme.map@1.0.0.PhoneBook. Expected Type of String but found \'1\' instead');
         });
+
+        it('should throw ValidationException when concept-valued map holds an unknown Identifiable type', function () {
+            modelManager.addCTOModel(`namespace org.acme.mapobj@1.0.0
+            concept Item identified by id {
+                o String id
+            }
+            map ItemMap {
+                o String
+                o Item
+            }`);
+
+            const otherModelManager = new ModelManager();
+            Util.addComposerModel(otherModelManager);
+            otherModelManager.addCTOModel(`namespace org.acme.unknown@1.0.0
+            concept Ghost identified by id {
+                o String id
+            }`);
+            const otherFactory = new Factory(otherModelManager);
+            const ghost = otherFactory.newConcept('org.acme.unknown@1.0.0', 'Ghost', 'g1');
+
+            const map = new Map([['ghost', ghost]]);
+            const typedStack = new TypedStack(map);
+            const mapDeclaration = modelManager.getType('org.acme.mapobj@1.0.0.ItemMap');
+            const parameters = { stack: typedStack, modelManager: modelManager, rootResourceIdentifier: 'TEST' };
+
+            let err;
+            try {
+                mapDeclaration.accept(resourceValidator, parameters);
+            } catch (caught) {
+                err = caught;
+            }
+            if (!err) {
+                throw new Error('Expected ValidationException to be thrown');
+            }
+            err.should.be.an.instanceOf(ValidationException);
+            err.should.not.be.an.instanceOf(TypeError);
+            err.message.should.equal('Model violation in the "TEST" instance. The field "ItemMap" has a value of "org.acme.unknown@1.0.0.Ghost#g1" (type of value: "org.acme.unknown@1.0.0.Ghost"). Expected type of value: "Item".');
+        });
+
+        it('should restore rootResourceIdentifier and currentIdentifier after validating concept-valued map entries', function () {
+            modelManager.addCTOModel(`namespace org.acme.maprestore@1.0.0
+            concept Item identified by id {
+                o String id
+            }
+            map ItemMap {
+                o String
+                o Item
+            }`);
+
+            const item = factory.newConcept('org.acme.maprestore@1.0.0', 'Item', 'i1');
+            const map = new Map([['first', item]]);
+            const typedStack = new TypedStack(map);
+            const mapDeclaration = modelManager.getType('org.acme.maprestore@1.0.0.ItemMap');
+            const parameters = {
+                stack: typedStack,
+                modelManager: modelManager,
+                rootResourceIdentifier: 'PARENT_ROOT',
+                currentIdentifier: 'PARENT_CURRENT'
+            };
+
+            mapDeclaration.accept(resourceValidator, parameters);
+            parameters.rootResourceIdentifier.should.equal('PARENT_ROOT');
+            parameters.currentIdentifier.should.equal('PARENT_CURRENT');
+        });
     });
 
     describe('#visitClassDeclaration', function() {
