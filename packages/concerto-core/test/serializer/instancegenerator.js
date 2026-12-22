@@ -148,6 +148,54 @@ describe('InstanceGenerator', () => {
         });
     });
 
+    describe('array size', () => {
+
+        // generates a Holder, validates it, and returns its values array
+        const generate = (property, mode) => {
+            modelManager.addCTOModel(`namespace org.acme.test@1.0.0
+            asset Item identified by itemId {
+                o String itemId
+            }
+            concept Child {
+                o String name
+            }
+            concept Holder {
+                ${property}
+            }`);
+            const resource = factory.newResource('org.acme.test@1.0.0', 'Holder', undefined, { generate: mode });
+            new Serializer(factory, modelManager).toJSON(resource);
+            return resource.values;
+        };
+
+        ['sample', 'empty'].forEach(mode => {
+            describe(`with the ${mode} generator`, () => {
+                it('should add items up to the minimum size', () => {
+                    generate('o String[] values size=[2,]', mode).should.have.lengthOf(2);
+                });
+
+                it('should generate an exact size', () => {
+                    generate('o Integer[] values size=[3,3]', mode).should.have.lengthOf(3);
+                });
+
+                it('should generate no items for a maximum size of zero', () => {
+                    generate('o String[] values size=[0,0]', mode).should.be.empty;
+                });
+
+                it('should size an array of concepts', () => {
+                    const values = generate('o Child[] values size=[2,]', mode);
+                    values.should.have.lengthOf(2);
+                    values.forEach(value => value.getType().should.equal('Child'));
+                });
+
+                it('should size an array of relationships', () => {
+                    const values = generate('--> Item[] values size=[2,]', mode);
+                    values.should.have.lengthOf(2);
+                    values.forEach(value => value.should.be.an.instanceOf(Relationship));
+                });
+            });
+        });
+    });
+
     describe('#visit', () => {
 
         it('should throw on unrecognized thing', () => {

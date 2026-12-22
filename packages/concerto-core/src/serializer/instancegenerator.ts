@@ -104,12 +104,35 @@ class InstanceGenerator {
         let result;
         if (field.isArray()) {
             const valueSupplier = () => this.getFieldValue(field, parameters);
-            result =  parameters.valueGenerator.getArray(valueSupplier);
+            result = this.getSizedArray(field, valueSupplier, parameters);
         } else {
             result = this.getFieldValue(field, parameters);
         }
         parameters.seen.pop();
         return result;
+    }
+
+    /**
+     * Get an array for an array property, with as many items as its size
+     * validator allows.
+     * @param {Property} property - the array property
+     * @param {Function} valueSupplier - callback to obtain an item
+     * @param {Object} parameters  - the parameter
+     * @return {Array} the array, which meets the property's size bounds
+     * @private
+     */
+    getSizedArray(property, valueSupplier, parameters) {
+        const array = parameters.valueGenerator.getArray(valueSupplier);
+        const sizeValidator = property.getSizeValidator?.();
+        if (!sizeValidator) {
+            return array;
+        }
+        const minSize = sizeValidator.getMinSize() ?? 0;
+        const maxSize = sizeValidator.getMaxSize() ?? Infinity;
+        while (array.length < minSize) {
+            array.push(valueSupplier());
+        }
+        return array.slice(0, maxSize);
     }
 
 
@@ -256,7 +279,7 @@ class InstanceGenerator {
         };
         // a map value type can also be a relationship, and is never an array
         if (relationshipDeclaration.isArray?.()) {
-            return parameters.valueGenerator.getArray(valueSupplier);
+            return this.getSizedArray(relationshipDeclaration, valueSupplier, parameters);
         } else {
             return valueSupplier();
         }
