@@ -79,11 +79,6 @@ export const defaultCompareConfig: CompareConfig = {
     },
 };
 
-const EmptyConfig: CompareConfig = {
-    comparerFactories: [],
-    rules: {},
-};
-
 export class CompareConfigBuilder {
     /**
      * A utility to build {@link CompareConfig} to be used in {@link Compare} class.
@@ -93,7 +88,10 @@ export class CompareConfigBuilder {
      * By default, it starts with an empty configuration.
      */
 
-    private _config: CompareConfig = EmptyConfig;
+    private _config: CompareConfig = {
+        comparerFactories: [],
+        rules: {},
+    };
 
     /**
      * Final step of the builder
@@ -160,7 +158,7 @@ export class CompareConfigBuilder {
      * Thrown if the `ruleKey` does not exist in the configuration
      */
     public removeRule(ruleKey: string): CompareConfigBuilder {
-        if (!this._config.rules[ruleKey]) {
+        if (!Object.prototype.hasOwnProperty.call(this._config.rules, ruleKey)) {
             throw new ReferenceError(`ruleKey '${ruleKey}' does not exist`);
         }
 
