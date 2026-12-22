@@ -31,6 +31,7 @@ import CompositeFileLoader from './loaders/compositefileloader';
 import DefaultFileLoader from './loaders/defaultfileloader';
 import GitHubFileLoader from './loaders/githubfileloader';
 import HTTPFileLoader from './loaders/httpfileloader';
+export type { HTTPFileLoaderOptions } from './loaders/httpfileloader';
 export type { FileLoader } from './loaders/fileloader';
 
 // Writers

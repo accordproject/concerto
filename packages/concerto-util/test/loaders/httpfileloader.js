@@ -91,7 +91,113 @@ describe('HTTPModeFilelLoader', () => {
         it('should throw on 404', () => {
             const ml = new HTTPFileLoader(defaultProcessFile);
             const url = 'https://missing.com/test';
-            ml.load(url).should.eventually.throw(/HTTP request failed with status: 404/);
+            return ml.load(url).should.be.rejectedWith(/HTTP request failed with status: 404/);
+        });
+
+        it('should reject when request exceeds timeoutMs', () => {
+            mockAgent
+                .get('https://slow.example.com')
+                .intercept({ path: '/slow.cto' })
+                .reply(200, model)
+                .delay(200);
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            return ml.load('https://slow.example.com/slow.cto', { timeoutMs: 25 })
+                .should.be.rejectedWith(/HTTP request timed out after 25ms/);
+        });
+
+        it('should reject when caller signal is already aborted', () => {
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            const controller = new AbortController();
+            controller.abort(new Error('caller aborted'));
+
+            return ml.load('https://raw.githubusercontent.com/accordproject/business.cto', { signal: controller.signal })
+                .should.be.rejectedWith(/caller aborted/);
+        });
+
+        it('should reject when caller signal aborts in-flight', () => {
+            mockAgent
+                .get('https://slow.example.com')
+                .intercept({ path: '/abort.cto' })
+                .reply(200, model)
+                .delay(200);
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            const controller = new AbortController();
+            setTimeout(() => controller.abort(new Error('aborted mid-flight')), 20);
+
+            return ml.load('https://slow.example.com/abort.cto', { signal: controller.signal, timeoutMs: 5000 })
+                .should.be.rejectedWith(/aborted mid-flight/);
+        });
+
+        it('should reject when Content-Length exceeds maxBytes', () => {
+            mockAgent
+                .get('https://large.example.com')
+                .intercept({ path: '/huge-header.cto' })
+                .reply(200, 'x'.repeat(200), {
+                    headers: { 'content-length': '200' }
+                });
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            return ml.load('https://large.example.com/huge-header.cto', { maxBytes: 100 })
+                .should.be.rejectedWith(/Response size 200 bytes exceeds maximum allowed size of 100 bytes/);
+        });
+
+        it('should cancel stream and reject when chunked body exceeds maxBytes', async () => {
+            const cancelSpy = sandbox.spy();
+            const chunks = [
+                { done: false, value: new Uint8Array(60).fill(97) },
+                { done: false, value: new Uint8Array(60).fill(98) },
+                { done: true, value: undefined }
+            ];
+            let index = 0;
+
+            sandbox.stub(global, 'fetch').resolves({
+                ok: true,
+                status: 200,
+                headers: { get: () => null },
+                body: {
+                    getReader: () => ({
+                        read: async () => chunks[index++],
+                        cancel: async () => {
+                            cancelSpy();
+                        }
+                    })
+                },
+                text: async () => ''
+            });
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            await ml.load('https://stream.example.com/model.cto', { maxBytes: 100 })
+                .should.be.rejectedWith(/Response size exceeds maximum allowed size of 100 bytes/);
+            cancelSpy.calledOnce.should.be.true;
+        });
+
+        it('should enforce maxBytes on fallback response.text() when body stream is absent', async () => {
+            sandbox.stub(global, 'fetch').resolves({
+                ok: true,
+                status: 200,
+                text: async () => 'x'.repeat(150)
+            });
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            await ml.load('https://fallback.example.com/too-big.cto', { maxBytes: 100 })
+                .should.be.rejectedWith(/Response size exceeds maximum allowed size of 100 bytes/);
+        });
+
+        it('should load successfully on fallback response.text() when within maxBytes', async () => {
+            sandbox.stub(global, 'fetch').resolves({
+                ok: true,
+                status: 200,
+                text: async () => model
+            });
+
+            const ml = new HTTPFileLoader(defaultProcessFile);
+            const result = await ml.load('https://fallback.example.com/ok.cto', { maxBytes: 1024 });
+            result.should.be.deep.equal({
+                name: '@fallback.example.com.ok.cto',
+                data: model
+            });
         });
     });
 });
