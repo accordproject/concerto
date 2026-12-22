@@ -89,7 +89,8 @@ class StringValidator extends Validator{
             }
         }
 
-        if (this.field?.ast?.defaultValue) {
+        // Check for presence, not truthiness, so an empty default ("") is still validated.
+        if (!isNull(this.field?.ast?.defaultValue)) {
             const def = this.field.ast.defaultValue as string;
             if (this.minLength !== null && this.minLength !== undefined && def.length < this.minLength) {
                 this.reportModelError(`The string length of '${def}' should be at least ${this.minLength} characters.`);
