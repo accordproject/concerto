@@ -1234,6 +1234,62 @@ describe('DecoratorManager', () => {
             prop.my_type.should.equal('field type value');
         });
 
+        it('should preserve Term_ extension keys containing Term_ at all target levels', async function() {
+            const YAML = require('yaml');
+            const testModelManager = new ModelManager();
+            testModelManager.addCTOModel(`
+@Term_ns_Term_key("ns value")
+@Term_Term_prefix("ns prefix value")
+namespace org.acme.termkey@1.0.0
+
+@Term("Car")
+@Term_decl_Term_key("decl value")
+@Term_Term_prefix("decl prefix value")
+concept Car {
+    @Term("Id")
+    @Term_prop_Term_key("prop value")
+    @Term_Term_prefix("prop prefix value")
+    o String id
+}
+
+map Labels {
+    @Term("Key")
+    @Term_key_Term_sub("map key value")
+    o String
+    @Term("Value")
+    @Term_val_Term_sub("map val value")
+    o String
+}
+`, 'termkey.cto');
+            const resp = DecoratorManager.extractVocabularies(testModelManager, {
+                removeDecoratorsFromModel: true,
+                locale: 'en'
+            });
+            const vocab = resp.vocabularies;
+            vocab.should.have.lengthOf(1);
+
+            const parsed = YAML.parse(vocab[0]);
+
+            // namespace level
+            parsed.ns_Term_key.should.equal('ns value');
+            parsed.Term_prefix.should.equal('ns prefix value');
+
+            // declaration level
+            const carDecl = parsed.declarations[0];
+            carDecl.decl_Term_key.should.equal('decl value');
+            carDecl.Term_prefix.should.equal('decl prefix value');
+
+            // property level
+            const idProp = carDecl.properties[0];
+            idProp.prop_Term_key.should.equal('prop value');
+            idProp.Term_prefix.should.equal('prop prefix value');
+
+            // mapElement level
+            const mapProps = parsed.declarations[1].properties;
+            mapProps[0].key_Term_sub.should.equal('map key value');
+            mapProps[1].val_Term_sub.should.equal('map val value');
+        });
+
         it('should preserve falsy numeric and boolean Term values at property level', async function() {
             const YAML = require('yaml');
             const testModelManager = new ModelManager();
