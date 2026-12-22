@@ -177,7 +177,13 @@ class DecoratorManager {
         );
         const factory = new Factory(validationModelManager);
         const serializer = new Serializer(factory, validationModelManager);
-        serializer.fromJSON(decoratorCommandSet);
+        const resource = serializer.fromJSON(decoratorCommandSet);
+        const expectedType = `org.accordproject.decoratorcommands@${DCS_VERSION}.DecoratorCommandSet`;
+        if (resource.getFullyQualifiedType() !== expectedType) {
+            throw new Error(
+                `Expected a DecoratorCommandSet, received "${decoratorCommandSet.$class}".`
+            );
+        }
         return validationModelManager;
     }
 
