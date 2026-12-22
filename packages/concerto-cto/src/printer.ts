@@ -476,7 +476,7 @@ export function toCTO(metaModel: IModel): string {
                 case `${MetaModelNamespace}.ImportTypes`: {
                     const typesImport = imp as IImportTypes;
                     if (!typesImport.types || typesImport.types.length === 0) {
-                        break;
+                        return;
                     }
                     const aliasedTypes = typesImport.aliasedTypes
                         ? new Map(
