@@ -149,6 +149,27 @@ describe('StringValidator', () => {
             }).should.throw(/Invalid string length, minLength and-or maxLength must be specified/);
         });
 
+        it('should throw when an empty defaultValue is shorter than minLength', () => {
+            mockField.ast = { defaultValue: '' };
+            (() => {
+                new StringValidator(mockField, null, { minLength: 1, maxLength: null });
+            }).should.throw(/The string length of '' should be at least 1 characters./);
+        });
+
+        it('should throw when an empty defaultValue fails regex', () => {
+            mockField.ast = { defaultValue: '' };
+            (() => {
+                new StringValidator(mockField, { pattern: '^a+$' }, null);
+            }).should.throw(/Value '' failed to match validation regex/);
+        });
+
+        it('should accept an empty defaultValue that satisfies the constraints', () => {
+            mockField.ast = { defaultValue: '' };
+            (() => {
+                new StringValidator(mockField, { pattern: '^a*$' }, { minLength: 0, maxLength: 5 });
+            }).should.not.throw();
+        });
+
         it('should accept valid defaultValue that matches length and pattern constraints', () => {
             mockField.ast = { defaultValue: 'ABC' };
             (()=>{
