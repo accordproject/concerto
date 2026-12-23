@@ -334,6 +334,255 @@ describe('ModelManager', () => {
     });
 
     describe('#addModelFiles', () => {
+        describe('metamodel validation consistency (#1763)', () => {
+            /**
+             * Creates a model file for metamodel validation tests.
+             * @param {BaseModelManager} manager - The model manager
+             * @param {string} namespace - The model namespace
+             * @param {boolean} invalid - Whether to add an undeclared property
+             * @returns {ModelFile} The model file
+             */
+            function createModel(manager, namespace, invalid = false) {
+                const ast = {
+                    $class: `${MetaModelNamespace}.Model`,
+                    namespace,
+                    imports: [],
+                    declarations: []
+                };
+
+                if (invalid) {
+                    ast.undeclared = [];
+                }
+
+                return new ModelFile(manager, ast);
+            }
+
+            it('accepts valid models with metamodel validation enabled', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+                const model = createModel(manager, 'org.batch.valid@1.0.0');
+
+                manager.addModelFiles([model]);
+
+                manager.getModelFile(model.getNamespace()).should.equal(model);
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('rejects invalid ASTs when metamodel validation is enabled', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+                const model = createModel(manager, 'org.batch.invalid@1.0.0', true);
+
+                (() => manager.addModelFiles([model])).should.throw(
+                    /Unexpected properties.*undeclared/
+                );
+
+                should.not.exist(manager.getModelFile(model.getNamespace()));
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('accepts invalid ASTs when metamodel validation is disabled', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: false
+                });
+                const model = createModel(manager, 'org.batch.disabled@1.0.0', true);
+
+                manager.addModelFiles([model]);
+
+                manager.getModelFile(model.getNamespace()).should.equal(model);
+            });
+
+            it('honors explicit validation bypass', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+                const model = createModel(manager, 'org.batch.bypass@1.0.0', true);
+
+                manager.addModelFiles([model], undefined, true);
+
+                manager.getModelFile(model.getNamespace()).should.equal(model);
+            });
+
+            it('rolls back the entire batch and preserves existing models', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+
+                const existing = createModel(manager, 'org.batch.existing@1.0.0');
+                manager.addModelFile(existing);
+
+                const before = manager.getNamespaces().slice().sort();
+
+                const valid = createModel(manager, 'org.batch.first@1.0.0');
+                const invalid = createModel(manager, 'org.batch.second@1.0.0', true);
+
+                (() => manager.addModelFiles([valid, invalid])).should.throw(
+                    /Unexpected properties.*undeclared/
+                );
+
+                manager.getNamespaces().slice().sort().should.deep.equal(before);
+                manager.getModelFile(existing.getNamespace()).should.equal(existing);
+                should.not.exist(manager.getModelFile(valid.getNamespace()));
+                should.not.exist(manager.getModelFile(invalid.getNamespace()));
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('leaves no temporary metamodel after a valid batch', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+
+                const first = createModel(manager, 'org.batch.cleanfirst@1.0.0');
+                const second = createModel(manager, 'org.batch.cleansecond@1.0.0');
+
+                manager.addModelFiles([first, second]);
+
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+                manager.getModelFile(first.getNamespace()).should.equal(first);
+                manager.getModelFile(second.getNamespace()).should.equal(second);
+            });
+
+            it('preserves an explicitly registered metamodel on success', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true,
+                    addMetamodel: true
+                });
+
+                const metamodel = manager.getModelFile(MetaModelNamespace);
+                should.exist(metamodel);
+
+                const model = createModel(manager, 'org.batch.explicitsuccess@1.0.0');
+
+                manager.addModelFiles([model]);
+
+                manager.getModelFile(MetaModelNamespace).should.equal(metamodel);
+                manager.getModelFile(model.getNamespace()).should.equal(model);
+            });
+
+            it('supports reverse dependency ordering with metamodel validation', () => {
+                const manager = new ModelManager({
+                    metamodelValidation: true
+                });
+
+                const dependent = `
+namespace org.batch.dependent@1.0.0
+import org.batch.dependency@1.0.0.Base
+concept Child extends Base {}
+`;
+
+                const dependency = `
+namespace org.batch.dependency@1.0.0
+concept Base {
+    o String name
+}
+`;
+
+                const added = manager.addModelFiles([dependent, dependency]);
+
+                added.should.have.lengthOf(2);
+                should.exist(manager.getModelFile('org.batch.dependent@1.0.0'));
+                should.exist(manager.getModelFile('org.batch.dependency@1.0.0'));
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('preserves semantic validation and registry rollback', () => {
+                const manager = new ModelManager({
+                    metamodelValidation: true
+                });
+
+                const existing = `
+namespace org.batch.semanticexisting@1.0.0
+concept Existing {
+    o String name
+}
+`;
+
+                manager.addCTOModel(existing);
+
+                const before = manager.getNamespaces().slice().sort();
+
+                const valid = `
+namespace org.batch.semanticvalid@1.0.0
+concept Valid {
+    o String name
+}
+`;
+
+                const invalid = `
+namespace org.batch.semanticinvalid@1.0.0
+concept Invalid {
+    o MissingType value
+}
+`;
+
+                (() => manager.addModelFiles([valid, invalid])).should.throw(
+                    /MissingType/
+                );
+
+                manager.getNamespaces().slice().sort().should.deep.equal(before);
+                should.exist(manager.getModelFile('org.batch.semanticexisting@1.0.0'));
+                should.not.exist(manager.getModelFile('org.batch.semanticvalid@1.0.0'));
+                should.not.exist(manager.getModelFile('org.batch.semanticinvalid@1.0.0'));
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('does not structurally revalidate previously bypassed models', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+
+                const existing = createModel(
+                    manager, 'org.batch.previousbypass@1.0.0', true
+                );
+
+                manager.addModelFiles([existing], undefined, true);
+
+                const model = createModel(
+                    manager, 'org.batch.newvalid@1.0.0'
+                );
+
+                manager.addModelFiles([model]);
+
+                manager.getModelFile(existing.getNamespace()).should.equal(existing);
+                manager.getModelFile(model.getNamespace()).should.equal(model);
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('preserves the registry when adding an empty batch', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true
+                });
+
+                const before = manager.getNamespaces().slice().sort();
+
+                manager.addModelFiles([]).should.deep.equal([]);
+
+                manager.getNamespaces().slice().sort().should.deep.equal(before);
+                should.not.exist(manager.getModelFile(MetaModelNamespace));
+            });
+
+            it('preserves an explicitly registered metamodel on failure', () => {
+                const manager = new BaseModelManager({
+                    metamodelValidation: true,
+                    addMetamodel: true
+                });
+
+                const metamodel = manager.getModelFile(MetaModelNamespace);
+                should.exist(metamodel);
+
+                const invalid = createModel(manager, 'org.batch.explicit@1.0.0', true);
+
+                (() => manager.addModelFiles([invalid])).should.throw(
+                    /Unexpected properties.*undeclared/
+                );
+
+                manager.getModelFile(MetaModelNamespace).should.equal(metamodel);
+                should.not.exist(manager.getModelFile(invalid.getNamespace()));
+            });
+        });
+
 
         it('should add model files from strings', () => {
             farm2fork.should.not.be.null;
