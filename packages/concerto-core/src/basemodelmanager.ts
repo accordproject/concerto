@@ -419,6 +419,11 @@ class BaseModelManager {
 
             // re-validate all the model files
             if (!disableValidation) {
+                if (this.options?.metamodelValidation) {
+                    for (const modelFile of newModelFiles) {
+                        this.validateAst(modelFile);
+                    }
+                }
                 this.validateModelFiles();
             }
 
