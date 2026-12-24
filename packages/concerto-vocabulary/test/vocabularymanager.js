@@ -542,6 +542,43 @@ declarations:
         voc.getTerm('Count').should.equal('42');
     });
 
+    it('addVocabulary - enableSafeVocabParsing keeps the source text of number-like and boolean-like terms', () => {
+        const yaml = `locale: en
+namespace: org.test@1.0.0
+tooltip: 1.0
+declarations:
+  - ZipCode: 02134 # a comment is not part of the term
+    format: 0x1F
+    properties:
+      - version: 1.10
+      - account: 12345678901234567890
+  - Flag: True
+`;
+        const vm = new VocabularyManager();
+        const voc = vm.addVocabulary(yaml, { enableSafeVocabParsing: true });
+        voc.content.tooltip.should.equal('1.0');
+        voc.getTerm('ZipCode').should.equal('02134');
+        voc.getTerm('ZipCode', null, 'format').should.equal('0x1F');
+        voc.getTerm('ZipCode', 'version').should.equal('1.10');
+        voc.getTerm('ZipCode', 'account').should.equal('12345678901234567890');
+        voc.getTerm('Flag').should.equal('True');
+    });
+
+    it('addVocabulary - enableSafeVocabParsing coerces null and empty terms to "null"', () => {
+        const yaml = `locale: en
+namespace: org.test@1.0.0
+declarations:
+  - Tilde: ~
+  - Word: null
+  - Empty:
+`;
+        const vm = new VocabularyManager();
+        const voc = vm.addVocabulary(yaml, { enableSafeVocabParsing: true });
+        voc.getTerm('Tilde').should.equal('null');
+        voc.getTerm('Word').should.equal('null');
+        voc.getTerm('Empty').should.equal('null');
+    });
+
     it('addVocabulary - enableVocValidator accepts valid YAML', () => {
         const yaml = `namespace: org.test@1.0.0
 locale: en
