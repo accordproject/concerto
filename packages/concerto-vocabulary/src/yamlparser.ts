@@ -18,6 +18,7 @@ import YAML from 'yaml';
  * Parses vocabulary YAML, ensuring all non-structural collection values remain strings.
  * YAML.parse can incorrectly interpret flow syntax (e.g. {Човек} or [value])
  * as objects/arrays — in vocabularies, these should be preserved as literal strings.
+ * Numbers and booleans keep the text they were written with (e.g. 02134, 1.10 or True).
  * Only 'declarations' and 'properties' are kept as actual collections.
  * @param {string} yamlStr the YAML string to parse
  * @returns {*} the parsed vocabulary object
@@ -37,7 +38,8 @@ export function parseVocabularyYaml(yamlStr: string): any {
             }
 
             if (YAML.isScalar(value) && typeof value.value !== 'string') {
-                pair.value = new YAML.Scalar(String(value.value));
+                // use the text as written: YAML has already turned 02134 into 2134 and 1.10 into 1.1
+                pair.value = new YAML.Scalar(value.value === null ? 'null' : value.source);
                 return;
             }
 
