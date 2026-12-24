@@ -265,7 +265,10 @@ function modifiersFromMetaModel(mm: any): string {
  * @returns {string} CTO-compatible quoted string literal
  */
 function toStringLiteral(value: string): string {
-    return JSON.stringify(String(value));
+    // JSON.stringify leaves U+2028 and U+2029 as they are, but CTO strings can't hold them
+    return JSON.stringify(String(value))
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
 }
 
 /**
