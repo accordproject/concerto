@@ -12,6 +12,8 @@
  * limitations under the License.
  */
 
+import { ClassDeclaration, ModelUtil } from '@accordproject/concerto-core';
+import * as semver from 'semver';
 import { getDeclarationType } from '../compare-utils';
 import { ComparerFactory } from '../comparer';
 
@@ -62,4 +64,73 @@ const classDeclarationTypeChanged: ComparerFactory = (context) => ({
     }
 });
 
-export const classDeclarationComparerFactories = [classDeclarationAdded, classDeclarationRemoved, classDeclarationTypeChanged];
+const classDeclarationSuperTypeChanged: ComparerFactory = (context) => ({
+    compareClassDeclaration: (a, b) => {
+        if (!a || !b || !a.isClassDeclaration?.() || !b.isClassDeclaration?.()) {
+            return;
+        }
+        const aType = getDeclarationType(a);
+        const bType = getDeclarationType(b);
+        if (aType !== bType) {
+            return;
+        }
+
+        const aSuper = (a as ClassDeclaration).getSuperType();
+        const bSuper = (b as ClassDeclaration).getSuperType();
+        if (aSuper === bSuper) {
+            return;
+        }
+
+        if (!aSuper && bSuper) {
+            context.report({
+                key: 'class-declaration-supertype-changed',
+                message: `The ${aType} "${a.getName()}" added supertype "${bSuper}"`,
+                element: a
+            });
+            return;
+        }
+
+        if (aSuper && !bSuper) {
+            context.report({
+                key: 'class-declaration-supertype-changed',
+                message: `The ${aType} "${a.getName()}" removed supertype "${aSuper}"`,
+                element: a
+            });
+            return;
+        }
+
+        // Both aSuper and bSuper are non-null strings here; check FQTN compatibility.
+        const aShort = ModelUtil.getShortName(aSuper!);
+        const bShort = ModelUtil.getShortName(bSuper!);
+        if (aShort !== bShort) {
+            context.report({
+                key: 'class-declaration-supertype-changed',
+                message: `The ${aType} "${a.getName()}" changed supertype from "${aSuper}" to "${bSuper}"`,
+                element: a
+            });
+            return;
+        }
+
+        const { name: aNsName, version: aVersion } = ModelUtil.parseNamespace(ModelUtil.getNamespace(aSuper!));
+        const { name: bNsName, version: bVersion } = ModelUtil.parseNamespace(ModelUtil.getNamespace(bSuper!));
+        if (aNsName !== bNsName) {
+            context.report({
+                key: 'class-declaration-supertype-changed',
+                message: `The ${aType} "${a.getName()}" changed supertype from "${aSuper}" to "${bSuper}"`,
+                element: a
+            });
+            return;
+        }
+
+        const versionDiff = aVersion && bVersion ? semver.diff(aVersion, bVersion) : null;
+        if (versionDiff === 'major' || versionDiff === 'premajor') {
+            context.report({
+                key: 'class-declaration-supertype-changed',
+                message: `The ${aType} "${a.getName()}" changed supertype from "${aSuper}" to "${bSuper}"`,
+                element: a
+            });
+        }
+    }
+});
+
+export const classDeclarationComparerFactories = [classDeclarationAdded, classDeclarationRemoved, classDeclarationTypeChanged, classDeclarationSuperTypeChanged];

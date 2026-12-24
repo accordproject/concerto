@@ -891,3 +891,139 @@ test('should not detect a size validator change when identical', async () => {
     expect(results.findings).toEqual([]);
     expect(results.result).toBe(CompareResult.NONE);
 });
+
+describe('class declaration supertype changes', () => {
+    test('should detect a supertype being removed from a concept', () => {
+        const mmA = new ModelManager();
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        concept Base { o String id }
+        concept Child extends Base { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        concept Base { o String id }
+        concept Child { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                key: 'class-declaration-supertype-changed',
+                message: 'The concept "Child" changed supertype from "org.test@1.0.0.Base" to "concerto@1.0.0.Concept"',
+                element: mfA.getLocalType('Child'),
+            })
+        ]));
+        expect(results.result).toBe(CompareResult.MAJOR);
+    });
+
+    test('should detect a supertype being added to a concept', () => {
+        const mmA = new ModelManager();
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        concept Base { o String id }
+        concept Child { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        concept Base { o String id }
+        concept Child extends Base { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                key: 'class-declaration-supertype-changed',
+                message: 'The concept "Child" changed supertype from "concerto@1.0.0.Concept" to "org.test@1.0.0.Base"',
+                element: mfA.getLocalType('Child'),
+            })
+        ]));
+        expect(results.result).toBe(CompareResult.MAJOR);
+    });
+
+    test('should detect a supertype changing to a different local type', () => {
+        const mmA = new ModelManager();
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        concept BaseA { o String id }
+        concept BaseB { o String id }
+        concept Child extends BaseA { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        concept BaseA { o String id }
+        concept BaseB { o String id }
+        concept Child extends BaseB { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                key: 'class-declaration-supertype-changed',
+                message: 'The concept "Child" changed supertype from "org.test@1.0.0.BaseA" to "org.test@1.0.0.BaseB"',
+                element: mfA.getLocalType('Child'),
+            })
+        ]));
+        expect(results.result).toBe(CompareResult.MAJOR);
+    });
+
+    test('should detect a supertype changing across different namespaces', () => {
+        const mmA = new ModelManager();
+        mmA.addCTOModel('namespace org.baseA@1.0.0\nconcept Base { o String id }', 'baseA.cto');
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        import org.baseA@1.0.0.Base
+        concept Child extends Base { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        mmB.addCTOModel('namespace org.baseB@1.0.0\nconcept Base { o String id }', 'baseB.cto');
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        import org.baseB@1.0.0.Base
+        concept Child extends Base { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                key: 'class-declaration-supertype-changed',
+                message: 'The concept "Child" changed supertype from "org.baseA@1.0.0.Base" to "org.baseB@1.0.0.Base"',
+                element: mfA.getLocalType('Child'),
+            })
+        ]));
+        expect(results.result).toBe(CompareResult.MAJOR);
+    });
+
+    test('should detect a supertype changing major version', () => {
+        const mmA = new ModelManager();
+        mmA.addCTOModel('namespace org.base@1.0.0\nconcept Base { o String id }', 'base1.cto');
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        import org.base@1.0.0.Base
+        concept Child extends Base { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        mmB.addCTOModel('namespace org.base@2.0.0\nconcept Base { o String id }', 'base2.cto');
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        import org.base@2.0.0.Base
+        concept Child extends Base { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                key: 'class-declaration-supertype-changed',
+                message: 'The concept "Child" changed supertype from "org.base@1.0.0.Base" to "org.base@2.0.0.Base"',
+                element: mfA.getLocalType('Child'),
+            })
+        ]));
+        expect(results.result).toBe(CompareResult.MAJOR);
+    });
+
+    test('should not report breaking change for minor supertype version bump', () => {
+        const mmA = new ModelManager();
+        mmA.addCTOModel('namespace org.base@1.0.0\nconcept Base { o String id }', 'base1.cto');
+        const mfA = mmA.addCTOModel(`namespace org.test@1.0.0
+        import org.base@1.0.0.Base
+        concept Child extends Base { o String name }`, 'a.cto');
+
+        const mmB = new ModelManager();
+        mmB.addCTOModel('namespace org.base@1.1.0\nconcept Base { o String id }', 'base11.cto');
+        const mfB = mmB.addCTOModel(`namespace org.test@1.0.0
+        import org.base@1.1.0.Base
+        concept Child extends Base { o String name }`, 'b.cto');
+
+        const results = new Compare().compare(mfA, mfB);
+        expect(results.findings).toEqual([]);
+        expect(results.result).toBe(CompareResult.NONE);
+    });
+});

@@ -49,6 +49,7 @@ export const defaultCompareConfig: CompareConfig = {
         'class-declaration-added': CompareResult.MINOR,
         'class-declaration-removed': CompareResult.MAJOR,
         'class-declaration-type-changed': CompareResult.MAJOR,
+        'class-declaration-supertype-changed': CompareResult.MAJOR,
         'required-property-added': CompareResult.MAJOR,
         'optional-property-added': CompareResult.PATCH,
         'required-property-removed': CompareResult.MAJOR,
