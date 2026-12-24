@@ -163,6 +163,29 @@ describe('parser', () => {
         reparsed.declarations[0].decorators[0].arguments[0].value.should.equal('he said "hi"');
     });
 
+    ['2028', '2029'].forEach(code => {
+        const separator = String.fromCharCode(parseInt(code, 16));
+
+        it(`Should produce parseable CTO for a String default containing U+${code}`, () => {
+            const ast = Parser.parse(`namespace org.acme@1.0.0
+            concept C {
+                o String s default="a\\u${code}b"
+            }`);
+            const cto = Printer.toCTO(ast);
+            cto.should.not.include(separator);
+            Parser.parse(cto).declarations[0].properties[0].defaultValue.should.equal(`a${separator}b`);
+        });
+
+        it(`Should produce parseable CTO for a decorator string containing U+${code}`, () => {
+            const ast = Parser.parse(`namespace org.acme@1.0.0
+            @Term("a\\u${code}b")
+            concept C {}`);
+            const cto = Printer.toCTO(ast);
+            cto.should.not.include(separator);
+            Parser.parse(cto).declarations[0].decorators[0].arguments[0].value.should.equal(`a${separator}b`);
+        });
+    });
+
     it('Should escape forward slashes and line terminators in regex validators', () => {
         const cto = Printer.toCTO({
             $class: 'concerto.metamodel@1.0.0.Model',
