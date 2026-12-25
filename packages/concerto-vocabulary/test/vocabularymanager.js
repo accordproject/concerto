@@ -498,6 +498,35 @@ declarations:
         ssnDecorator.getArguments()[0].should.equal('SSN');
     });
 
+    it('generateDecoratorCommands with namespace-level terms', () => {
+        vocabularyManager = new VocabularyManager({
+            missingTermGenerator: VocabularyManager.englishMissingTermGenerator
+        });
+        const vocString = `
+locale: en-gb
+namespace: org.acme@1.0.0
+term: Acme Namespace
+description: A namespace for testing
+declarations: []
+`;
+        vocabularyManager.addVocabulary(vocString);
+        const commandSet = vocabularyManager.generateDecoratorCommands(modelManager, 'en-GB');
+
+        const nsCommands = commandSet.commands.filter(cmd => cmd.target.namespace === 'org.acme@1.0.0' && !cmd.target.declaration);
+        const decoratorNames = nsCommands.map(cmd => cmd.decorator.name);
+
+        decoratorNames.should.include('Term');
+        decoratorNames.should.include('Term_description');
+        decoratorNames.should.not.include('Term_declarations');
+        decoratorNames.should.not.include('Term_namespace');
+        decoratorNames.should.not.include('Term_locale');
+
+        const termCmd = nsCommands.find(cmd => cmd.decorator.name === 'Term');
+        termCmd.decorator.arguments[0].value.should.equal('Acme Namespace');
+        const descCmd = nsCommands.find(cmd => cmd.decorator.name === 'Term_description');
+        descCmd.decorator.arguments[0].value.should.equal('A namespace for testing');
+    });
+
     it('addVocabulary - preserves flow-style collections as strings', () => {
         const yaml = `locale: en
 namespace: org.test@1.0.0
