@@ -337,7 +337,8 @@ class ClassDeclaration extends Declaration {
      * @returns {Boolean} true if the class declaration includes an explicit identifier
      */
     isExplicitlyIdentified(): boolean {
-        return (!!this.idField && this.idField !== '$identifier');
+        const idField = this.getIdentifierFieldName();
+        return (!!idField && idField !== '$identifier');
     }
 
     /**

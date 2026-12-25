@@ -166,6 +166,29 @@ asset Order identified by sku {
             }).should.throw(/Super class test@1.0.0.Order has an explicit identifier sku that cannot be redeclared./);
         });
 
+        it('should not allow overriding indirectly inherited explicit identifier', () => {
+            const mm = new ModelManager();
+
+            (() => {
+                mm.addCTOModel( `
+                namespace test@1.0.0
+
+                asset Order identified by sku {
+                    o Double price
+                    o String sku
+                }
+
+                asset SubOrder extends Order {
+                }
+
+                asset FancyOrder identified by model extends SubOrder {
+                    o String model
+                }
+
+                            `, 'test.cto');
+            }).should.throw(/Super class test@1.0.0.SubOrder has an explicit identifier sku that cannot be redeclared./);
+        });
+
         it('should not allow field called $identifier', () => {
             const mm = new ModelManager();
 
