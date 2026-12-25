@@ -281,4 +281,84 @@ describe('converter fixes', () => {
         const concertino = expectLosslessRoundTrip(metamodel);
         expect(concertino.declarations['t@1.0.0.C'].metadata).toStrictEqual({ Foo: [{ type: 'String' }], Bar: [{ type: 'Integer', isArray: true }] });
     });
+
+    it('should keep size validators on scalar-typed array properties', () => {
+        const metamodel = resolved([
+            'namespace b@1.0.0\nscalar Code extends String length=[2, 6]',
+            [
+                'namespace s@1.0.0',
+                'import b@1.0.0.{Code as C}',
+                'scalar Tag extends String length=[1, 10] regex=/^[a-z]+$/',
+                'scalar Score extends Integer range=[0, 100]',
+                'scalar Weight extends Double',
+                'scalar EmptyTag extends String default=""',
+                'concept Post {',
+                '  o Tag[] tags size=[1, 5]',
+                '  o Score[] scores size=[1,]',
+                '  o Weight[] weights size=[,3] optional',
+                '  o EmptyTag[] emptyTags size=[0, 5]',
+                '  o EmptyTag[] zeroTags size=[0, 0]',
+                '  o C[] codes size=[2, 4]',
+                '}',
+            ].join('\n'),
+        ]);
+        const concertino = expectLosslessRoundTrip(metamodel);
+        const props = concertino.declarations['s@1.0.0.Post'].properties;
+        expect(props.tags.scalarType).toBe('s@1.0.0.Tag');
+        expect(props.tags.length).toStrictEqual([1, 10]);
+        expect(props.tags.regex).toBe('/^[a-z]+$/');
+        expect(props.tags.size).toStrictEqual([1, 5]);
+        expect(props.scores.size).toStrictEqual([1, null]);
+        expect(props.weights.size).toStrictEqual([null, 3]);
+        expect(props.emptyTags.size).toStrictEqual([0, 5]);
+        expect(props.zeroTags.size).toStrictEqual([0, 0]);
+        expect(props.codes.scalarType).toBe('b@1.0.0.Code');
+        expect(props.codes.size).toStrictEqual([2, 4]);
+
+        const back = convertToMetamodel(JSON.parse(JSON.stringify(concertino)));
+        const model = back.models.find((m) => m.namespace === 's@1.0.0');
+        const post = model?.declarations?.find((d) => d.name === 'Post') as any;
+        const propByName = (name: string) => post.properties.find((p: any) => p.name === name);
+
+        expect(propByName('tags').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            minSize: 1,
+            maxSize: 5,
+        });
+        expect(propByName('tags').validator).toBeUndefined();
+        expect(propByName('tags').lengthValidator).toBeUndefined();
+
+        expect(propByName('scores').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            minSize: 1,
+        });
+        expect(propByName('weights').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            maxSize: 3,
+        });
+        expect(propByName('emptyTags').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            minSize: 0,
+            maxSize: 5,
+        });
+        expect(propByName('emptyTags').defaultValue).toBeUndefined();
+        expect(propByName('zeroTags').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            minSize: 0,
+            maxSize: 0,
+        });
+        expect(propByName('zeroTags').defaultValue).toBeUndefined();
+
+        expect(propByName('codes').type).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.TypeIdentifier',
+            name: 'C',
+            namespace: 'b@1.0.0',
+            resolvedName: 'Code',
+        });
+        expect(propByName('codes').sizeValidator).toStrictEqual({
+            $class: 'concerto.metamodel@1.0.0.CollectionSizeValidator',
+            minSize: 2,
+            maxSize: 4,
+        });
+    });
 });
