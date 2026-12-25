@@ -291,27 +291,25 @@ class VocabularyManager {
      */
     getTerms(namespace: string, locale: string, declarationName: string, propertyName?: string, options?: any): any {
         const voc = this.getVocabulary(namespace, locale);
-        let term = null;
-        if (voc) {
-            term = voc.getElementTerms(declarationName, propertyName);
+        const term = voc ? voc.getElementTerms(declarationName, propertyName) : null;
+        const dashIndex = locale.lastIndexOf('-');
+        if (dashIndex >= 0) {
+            const fallbackOptions = term != null ? { ...options, generateMissing: false } : options;
+            const fallback = this.getTerms(namespace, locale.substring(0, dashIndex), declarationName, propertyName, fallbackOptions);
+            if (term != null && fallback != null) {
+                return { ...fallback, ...term };
+            }
+            return term != null ? term : fallback;
         }
         if (term != null) {
             return term;
         }
-        else {
-            const dashIndex = locale.lastIndexOf('-');
-            if (dashIndex >= 0) {
-                return this.getTerms(namespace, locale.substring(0, dashIndex), declarationName, propertyName, options);
-            }
-            else {
-                if (options?.generateMissing === false) {
-                    return;
-                }
-                let missingKey = propertyName ? propertyName : declarationName;
-                missingKey = missingKey? missingKey : 'term';
-                return this.missingTermGenerator ? { [missingKey]: this.missingTermGenerator(namespace, locale, declarationName, propertyName) } : null;
-            }
+        if (options?.generateMissing === false) {
+            return;
         }
+        let missingKey = propertyName ? propertyName : declarationName;
+        missingKey = missingKey ? missingKey : 'term';
+        return this.missingTermGenerator ? { [missingKey]: this.missingTermGenerator(namespace, locale, declarationName, propertyName) } : null;
     }
 
     /**

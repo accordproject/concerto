@@ -143,6 +143,80 @@ describe('VocabularyManager', () => {
         terms.tooltip.should.equal('Truck');
     });
 
+    it('getTerms - merges regional vocabulary with base locale fallback', () => {
+        const terms = vocabularyManager.getTerms('org.acme@1.0.0', 'en-gb', 'Truck');
+        terms.Truck.should.equal('A lorry');
+        terms.description.should.equal('A heavy goods vehicle');
+        terms.tooltip.should.equal('Truck');
+    });
+
+    it('getTerms - merges three-level locale fallback chain with specific precedence', () => {
+        const vm = new VocabularyManager({
+            missingTermGenerator: VocabularyManager.englishMissingTermGenerator
+        });
+        vm.addVocabulary(`
+locale: en
+namespace: org.chain@1.0.0
+declarations:
+  - Item: Base item
+    description: Base description
+    tooltip: Base tooltip
+`);
+        vm.addVocabulary(`
+locale: en-gb
+namespace: org.chain@1.0.0
+declarations:
+  - Item: UK item
+    description: UK description
+`);
+        vm.addVocabulary(`
+locale: en-gb-oxendict
+namespace: org.chain@1.0.0
+declarations:
+  - Item: Oxford item
+`);
+        const terms = vm.getTerms('org.chain@1.0.0', 'en-gb-oxendict', 'Item');
+        terms.Item.should.equal('Oxford item');
+        terms.description.should.equal('UK description');
+        terms.tooltip.should.equal('Base tooltip');
+    });
+
+    it('getTerms - falsy regional term overrides base locale and does not trigger missingTermGenerator', () => {
+        const vm = new VocabularyManager({
+            missingTermGenerator: () => 'generated-should-not-appear'
+        });
+        vm.addVocabulary(`
+locale: en
+namespace: org.merge@1.0.0
+declarations:
+  - Flag: Base flag
+    tooltip: Base tooltip
+`);
+        vm.addVocabulary(`
+locale: en-gb
+namespace: org.merge@1.0.0
+declarations:
+  - Flag: false
+`);
+        const terms = vm.getTerms('org.merge@1.0.0', 'en-gb', 'Flag');
+        terms.Flag.should.equal(false);
+        terms.tooltip.should.equal('Base tooltip');
+
+        const vmNoBase = new VocabularyManager({
+            missingTermGenerator: () => 'generated-should-not-appear'
+        });
+        vmNoBase.addVocabulary(`
+locale: en-gb
+namespace: org.merge@1.0.0
+declarations:
+  - Flag: UK flag
+    tooltip: UK tooltip
+`);
+        const noBaseTerms = vmNoBase.getTerms('org.merge@1.0.0', 'en-gb', 'Flag');
+        noBaseTerms.Flag.should.equal('UK flag');
+        noBaseTerms.tooltip.should.equal('UK tooltip');
+    });
+
     it('getTerms - lookup property', () => {
         const terms = vocabularyManager.getTerms('org.acme@1.0.0', 'en', 'Truck', 'weight');
         terms.weight.should.equal('The weight of the truck');
