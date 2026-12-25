@@ -21,6 +21,7 @@ const should = chai.should();
 chai.use(require('chai-things'));
 chai.use(require('chai-as-promised'));
 
+const { ModelManager } = require('@accordproject/concerto-core');
 const { Vocabulary } = require('../src');
 
 describe('Vocabulary', () => {
@@ -241,6 +242,99 @@ describe('Vocabulary', () => {
         it('getElementTerms - returns null for an undeclared Object.prototype property name', () => {
             const terms = voc.getElementTerms('Book', 'valueOf');
             should.not.exist(terms);
+        });
+    });
+
+    describe('validate - falsy term values', () => {
+        const makeModelFile = () => {
+            const modelManager = new ModelManager();
+            modelManager.addCTOModel(`
+namespace org.falsy@1.0.0
+concept Widget {
+    o Boolean enabled
+    o Integer count
+    o String label
+}
+concept ZeroDecl {}
+concept EmptyDecl {}
+`);
+            return modelManager.getModelFile('org.falsy@1.0.0');
+        };
+
+        it('does not report false, 0, or empty string terms as missing', () => {
+            const modelFile = makeModelFile();
+            const voc = new Vocabulary({}, {
+                locale: 'en',
+                namespace: 'org.falsy@1.0.0',
+                term: false,
+                declarations: [
+                    {
+                        Widget: false,
+                        properties: [
+                            { enabled: false },
+                            { count: 0 },
+                            { label: '' }
+                        ]
+                    },
+                    { ZeroDecl: 0 },
+                    { EmptyDecl: '' }
+                ]
+            });
+            const result = voc.validate(modelFile);
+            result.missingTerms.should.deep.equal([]);
+            result.additionalTerms.should.deep.equal([]);
+        });
+
+        it('does not report 0 or empty string namespace terms as missing', () => {
+            const modelFile = makeModelFile();
+            for (const nsTerm of [0, '']) {
+                const voc = new Vocabulary({}, {
+                    locale: 'en',
+                    namespace: 'org.falsy@1.0.0',
+                    term: nsTerm,
+                    declarations: [
+                        {
+                            Widget: 'Widget',
+                            properties: [
+                                { enabled: 'Enabled' },
+                                { count: 'Count' },
+                                { label: 'Label' }
+                            ]
+                        },
+                        { ZeroDecl: 'Zero' },
+                        { EmptyDecl: 'Empty' }
+                    ]
+                });
+                const result = voc.validate(modelFile);
+                result.missingTerms.should.deep.equal([]);
+            }
+        });
+
+        it('still reports null and missing declaration, property, and namespace terms', () => {
+            const modelFile = makeModelFile();
+            const voc = new Vocabulary({}, {
+                locale: 'en',
+                namespace: 'org.falsy@1.0.0',
+                term: null,
+                declarations: [
+                    {
+                        Widget: 'Widget',
+                        properties: [
+                            { enabled: null },
+                            { count: 0 }
+                        ]
+                    },
+                    { ZeroDecl: null }
+                ]
+            });
+            const result = voc.validate(modelFile);
+            result.missingTerms.should.have.members([
+                'Widget.enabled',
+                'Widget.label',
+                'ZeroDecl',
+                'EmptyDecl',
+                'namespace'
+            ]);
         });
     });
 });
