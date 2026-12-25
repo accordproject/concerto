@@ -15,6 +15,7 @@ jobs:
     name: Publish to npm
     if: ${{ github.repository_owner == 'accordproject' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
 
     steps:
