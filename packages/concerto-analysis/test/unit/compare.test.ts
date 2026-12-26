@@ -139,6 +139,39 @@ test('should detect an field being added with falsy default', async () => {
     expect(results.result).toBe(CompareResult.PATCH);
 });
 
+test.each([
+    ['a String scalar with a default', 'o Status added', 'optional-property-added', CompareResult.PATCH],
+    ['an Integer scalar with a default of 0', 'o Count added', 'optional-property-added', CompareResult.PATCH],
+    ['a Boolean scalar with a default of false', 'o Flag added', 'optional-property-added', CompareResult.PATCH],
+    ['a scalar without a default', 'o Name added', 'required-property-added', CompareResult.MAJOR],
+    ['an array of a scalar with a default', 'o Status[] added', 'required-property-added', CompareResult.MAJOR],
+])('should detect a field being added whose type is %s', (_, field, key, result) => {
+    const load = (version: string, property: string) => new ModelManager().addCTOModel(`namespace org.accordproject.concerto.test@${version}
+        scalar Status extends String default="NEW"
+        scalar Count extends Integer default=0
+        scalar Flag extends Boolean default=false
+        scalar Name extends String
+        concept Thing {
+            o String id
+            ${property}
+        }`);
+    const results = new Compare().compare(load('1.0.0', ''), load('1.0.1', field));
+    expect(results.findings.map(finding => finding.key)).toEqual([key]);
+    expect(results.result).toBe(result);
+});
+
+test('should detect a field being removed whose type is a scalar with a default', () => {
+    const load = (version: string, property: string) => new ModelManager().addCTOModel(`namespace org.accordproject.concerto.test@${version}
+        scalar Status extends String default="NEW"
+        concept Thing {
+            o String id
+            ${property}
+        }`);
+    const results = new Compare().compare(load('1.0.0', 'o Status removed'), load('1.0.1', ''));
+    expect(results.findings.map(finding => finding.key)).toEqual(['optional-property-removed']);
+    expect(results.result).toBe(CompareResult.MAJOR);
+});
+
 test('should detect an field being removed with falsy default', async () => {
     const [a, b] = await getModelFiles('optional-field-changed-b.cto', 'optional-field-changed-a.cto');
     const results = new Compare().compare(a, b);
