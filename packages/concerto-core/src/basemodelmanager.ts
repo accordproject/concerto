@@ -497,8 +497,9 @@ class BaseModelManager {
      *
      * @param {string} path to a local directory
      * @param {WriteModelsToFileSystemOptions} [options] - Options for writing model files.
+     * @param {boolean} [options.includeExternalModels=true] - Whether to write external model files.
      */
-    writeModelsToFileSystem(path, options = {}) {
+    writeModelsToFileSystem(path: string, options: WriteModelsToFileSystemOptions = {}) {
         // A ModelFile is only writable if it knows its own file name and carries its CTO
         // source: one built from an AST alone has neither. Narrowing here rather than casting
         // keeps WritableModelFile an honest statement of what the writer needs, and turns what
@@ -546,6 +547,7 @@ class BaseModelManager {
     /**
      * Gets all the Concerto models
      * @param {GetModelsOptions} [options] - Options for retrieving model files.
+     * @param {boolean} [options.includeExternalModels=true] - Whether to include external model files.
      * @return {Array<{name:string, content:string}>} the name and content of each CTO file
      */
     getModels(options?: GetModelsOptions) {
@@ -903,9 +905,10 @@ class BaseModelManager {
      *
      * @param {FilterFunction} predicate - the filter function over a Declaration object
      * @param {FilterOptions} [options] - Options for filtering the model manager.
+     * @param {boolean} [options.disableValidation=false] - Whether to skip validation of the filtered model manager.
      * @returns {BaseModelManager} - the filtered ModelManager
      */
-    filter(predicate, options?){
+    filter(predicate, options?: FilterOptions) {
         const modelManager = new BaseModelManager({...this.options}, this.processFile);
         const filteredModels: ModelFileInstance[] = [];
 

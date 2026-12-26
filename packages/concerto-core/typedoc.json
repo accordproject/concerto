@@ -19,9 +19,9 @@
         "AstNode",
         "DecoratorArgument",
         "ModelManagerOptions",
-        "GetModelsOptions",
-        "SerializerOptions",
-        "ModelFileSource"
+        "ModelFileSource",
+        "src/introspect/decorated.ts:Decorated.validate",
+        "src/introspect/decorated.ts:Decorated.accept"
     ],
     "treatWarningsAsErrors": true
 }

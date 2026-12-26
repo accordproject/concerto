@@ -79,11 +79,17 @@ class Serializer {
      * </p>
      * @param {Resource} resource - The instance to convert to JSON
      * @param {SerializerOptions} [options] - Optional serialization options.
+     * @param {boolean} [options.validate=true] - Validate the resource against its model.
+     * @param {boolean} [options.convertResourcesToRelationships] - Convert resources supplied for relationship fields into relationships.
+     * @param {boolean} [options.permitResourcesForRelationships] - Permit resources in place of relationships.
+     * @param {boolean} [options.deduplicateResources] - Serialize repeated resources once and replace later instances with an $id reference.
+     * @param {boolean} [options.convertResourcesToId] - Convert resources supplied for relationship fields into their IDs.
+     * @param {number} [options.utcOffset] - UTC offset, in minutes, for DateTime values.
      * @return {Object} - The Javascript Object that represents the resource
      * @throws {Error} - throws an exception if resource is not an instance of
      * Resource or fails validation.
      */
-    toJSON(resource, options?) {
+    toJSON(resource: Resource, options?: SerializerOptions) {
         // correct instance type
         if(!(resource instanceof Typed)) {
             throw new Error(Globalize.formatMessage('serializer-tojson-notcobject'));
@@ -130,9 +136,13 @@ class Serializer {
      *
      * @param {Object} jsonObject The JavaScript Object for a Resource
      * @param {SerializerOptions} [options] - Optional deserialization options.
+     * @param {boolean} [options.validate=true] - Validate the resource against its model.
+     * @param {boolean} [options.acceptResourcesForRelationships] - Accept JSON objects in place of relationships when deserializing.
+     * @param {number} [options.utcOffset] - UTC offset, in minutes, for DateTime values.
+     * @param {boolean} [options.strictQualifiedDateTimes] - Only allow fully qualified date-times with offsets.
      * @return {Resource} The new populated resource
      */
-    fromJSON(jsonObject, options?) {
+    fromJSON(jsonObject, options?: SerializerOptions) {
         // set default options
         options = options ? Object.assign({}, this.defaultOptions, options) : this.defaultOptions;
 
