@@ -78,7 +78,7 @@ class Serializer {
      * peristent storage.
      * </p>
      * @param {Resource} resource - The instance to convert to JSON
-     * @param {Object} [options] - Optional serialization options: validate (true by default) validates the Resource before serialization; convertResourcesToRelationships (false by default) converts resources in relationship fields into relationships; permitResourcesForRelationships (false by default) permits resources instead of relationships; deduplicateResources generates $id references for repeated resources; convertResourcesToId (false by default) converts resources in relationship fields to their IDs; utcOffset specifies the UTC offset for DateTime values.
+     * @param {SerializerOptions} [options] - Optional serialization options.
      * @return {Object} - The Javascript Object that represents the resource
      * @throws {Error} - throws an exception if resource is not an instance of
      * Resource or fails validation.
@@ -129,7 +129,7 @@ class Serializer {
      * The Resource is populated based on the JavaScript object.
      *
      * @param {Object} jsonObject The JavaScript Object for a Resource
-     * @param {Object} [options] - Optional serialization options: acceptResourcesForRelationships (false by default) permits JSON objects instead of strings for relationships; validate (true by default) validates the Resource; utcOffset specifies the UTC offset for DateTime values; strictQualifiedDateTimes (true by default) only allows fully qualified date-times with offsets.
+     * @param {SerializerOptions} [options] - Optional deserialization options.
      * @return {Resource} The new populated resource
      */
     fromJSON(jsonObject, options?) {

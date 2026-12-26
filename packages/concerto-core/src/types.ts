@@ -59,7 +59,7 @@ export interface SerializerOptions {
     permitResourcesForRelationships?: boolean;
     /** accept JSON objects in the place of relationships when deserializing. */
     acceptResourcesForRelationships?: boolean;
-    /** serialize repeated resources once, writing only $id for later instances. */
+    /** Serialize repeated resources once; replace later instances with a reference to the first instance's $id. */
     deduplicateResources?: boolean;
     /** convert resources supplied for relationship fields into their id. */
     convertResourcesToId?: boolean;
@@ -112,6 +112,59 @@ export interface DecoratorCommandSet {
     version: string;
     includes?: Array<{ name: string; version: string }>;
     commands: DecoratorCommand[];
+}
+
+/**
+ * Options for applying decorator commands to a ModelManager.
+ */
+export interface DecorateModelsOptions {
+    /** Validate the structure of the DecoratorCommandSet. */
+    validate?: boolean;
+    /** Validate decorator command targets against the ModelManager. Requires validate to be true. */
+    validateCommands?: boolean;
+    /** Migrate the DecoratorCommandSet $class to match the Decorator Command Set model version. */
+    migrate?: boolean;
+    /** Default namespace for decorators that do not specify one. */
+    defaultNamespace?: string;
+    /** Disable both metamodel resolution and validation. Use only when the ModelManager's models are already fully resolved. */
+    skipValidationAndResolution?: boolean;
+    /** Disable metamodel resolution. Use only when the ModelManager's models are already fully resolved. */
+    disableMetamodelResolution?: boolean;
+    /** Disable metamodel validation. Use only when the models and decorators have already been validated. */
+    disableMetamodelValidation?: boolean;
+}
+
+/**
+ * Options for extracting decorators and vocabularies from a ModelManager.
+ */
+export interface ExtractDecoratorsOptions {
+    /** Remove extracted decorators from the models. Defaults to false. */
+    removeDecoratorsFromModel?: boolean;
+    /** Locale used for the extracted vocabulary set. Defaults to 'en'. */
+    locale?: string;
+}
+/**
+ * Options for writing model files to the file system.
+ */
+export interface WriteModelsToFileSystemOptions {
+    /** If true, external models are written to the file system. Defaults to true. */
+    includeExternalModels?: boolean;
+}
+
+/**
+ * Options for retrieving model files.
+ */
+export interface GetModelsOptions {
+    /** If true, external models are included in the returned list. Defaults to true. */
+    includeExternalModels?: boolean;
+}
+
+/**
+ * Options for filtering a ModelManager.
+ */
+export interface FilterOptions {
+    /** If true, the filtered model files are not validated. */
+    disableValidation?: boolean;
 }
 
 /**

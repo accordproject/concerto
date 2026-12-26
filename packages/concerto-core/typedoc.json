@@ -19,6 +19,7 @@
         "AstNode",
         "DecoratorArgument",
         "ModelManagerOptions",
+        "GetModelsOptions",
         "SerializerOptions",
         "ModelFileSource"
     ],

@@ -27,7 +27,13 @@ import TypeNotFoundException from './typenotfoundexception';
 import MetamodelException from './metamodelexception';
 import rootModelModule from './rootmodelhelper';
 import decoratorModelModule from './decoratormodelhelper';
-import type { ModelFileSource, ModelManagerOptions } from './types';
+import type {
+    ModelFileSource,
+    ModelManagerOptions,
+    WriteModelsToFileSystemOptions,
+    GetModelsOptions,
+    FilterOptions
+} from './types';
 import type { AstNode } from './introspect/decorated';
 type ModelFileInstance = InstanceType<typeof ModelFile>;
 type ModelFileInput = string | ModelFileInstance;
@@ -490,7 +496,7 @@ class BaseModelManager {
      * Write all models in this model manager to the specified path in the file system
      *
      * @param {string} path to a local directory
-     * @param {Object} [options] - Options object. Set includeExternalModels to true to include external models when writing them to the file system (defaults to true).
+     * @param {WriteModelsToFileSystemOptions} [options] - Options for writing model files.
      */
     writeModelsToFileSystem(path, options = {}) {
         // A ModelFile is only writable if it knows its own file name and carries its CTO
@@ -539,10 +545,10 @@ class BaseModelManager {
 
     /**
      * Gets all the Concerto models
-     * @param {Object} [options] - Options object. Set includeExternalModels to false to exclude external models from the returned list (defaults to true).
+     * @param {GetModelsOptions} [options] - Options for retrieving model files.
      * @return {Array<{name:string, content:string}>} the name and content of each CTO file
      */
-    getModels(options?: { includeExternalModels?: boolean }) {
+    getModels(options?: GetModelsOptions) {
         const modelFiles = this.getModelFiles();
         let models: Array<{ name: string; content: string | null | undefined }> = [];
         const opts = Object.assign({
@@ -896,7 +902,7 @@ class BaseModelManager {
      * ModelFiles with no declarations after filtering will be removed.
      *
      * @param {FilterFunction} predicate - the filter function over a Declaration object
-     * @param {Object} [options] - options for the filter method. Set disableValidation to true to skip model validation.
+     * @param {FilterOptions} [options] - Options for filtering the model manager.
      * @returns {BaseModelManager} - the filtered ModelManager
      */
     filter(predicate, options?){

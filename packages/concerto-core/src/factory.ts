@@ -71,7 +71,7 @@ class Factory {
      * @param {String} ns - the namespace of the Resource
      * @param {String} type - the type of the Resource
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - optional settings. Options include disableValidation (return an unvalidated Resource instead of a ValidatedResource; defaults to false), generate (use "sample" for generated sample data or "empty" for empty property values), and includeOptionalFields (whether to generate optional fields when generate is specified).
+     * @param {GenerateOptions} [options] - Optional resource generation options.
      * @return {Resource} the new instance
      * @throws {TypeNotFoundException} if the type is not registered with the ModelManager
      */
@@ -153,7 +153,7 @@ class Factory {
      * @param {String} ns - the namespace of the Concept
      * @param {String} type - the type of the Concept
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - optional settings. Options include disableValidation (return an unvalidated Concept instead of a ValidatedConcept; defaults to false), generate (use "sample" for generated sample data or "empty" for empty property values), and includeOptionalFields (whether to generate optional fields when generate is specified).
+     * @param {GenerateOptions} [options] - Optional concept generation options.
      * @return {Resource} the new instance
      * @throws {TypeNotFoundException} if the type is not registered with the ModelManager
      */
@@ -189,7 +189,7 @@ class Factory {
      * @param {String} ns - the namespace of the transaction.
      * @param {String} type - the type of the transaction.
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - optional settings. Options include generate (use "sample" for generated sample data or "empty" for empty property values) and includeOptionalFields (whether to generate optional fields when generate is specified).
+     * @param {GenerateOptions} [options] - Optional transaction or event generation options.
      * @return {Resource} A resource for the new transaction.
      */
     newTransaction(ns, type, id?, options?) {
@@ -214,7 +214,7 @@ class Factory {
      * @param {String} ns - the namespace of the event.
      * @param {String} type - the type of the event.
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - optional settings. Options include generate (use "sample" for generated sample data or "empty" for empty property values) and includeOptionalFields (whether to generate optional fields when generate is specified).
+     * @param {GenerateOptions} [options] - Optional transaction or event generation options.
      * @return {Resource} A resource for the new event.
      */
     newEvent(ns, type, id?, options?) {

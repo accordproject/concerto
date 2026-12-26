@@ -30,7 +30,8 @@ class IllegalModelException extends BaseFileException {
      * Create an IllegalModelException.
      * @param {string} message - the message for the exception
      * @param {ModelFile} [modelFile] - the modelfile associated with the exception
-     * @param {Object} [fileLocation] - location details of the error within the model file, including start and end line and column.
+     * @param {Object} [fileLocation] - location details of the error within the model file.
+     * The fileLocation object contains start and end positions, each with line and column numbers.
      * @param {string} [component] - the component which throws this error
      */
     constructor(message, modelFile?, fileLocation?, component?) {

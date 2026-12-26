@@ -25,7 +25,12 @@ import { jsonToYaml, yamlToJson } from './dcsconverter';
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
 import type ModelFile from './introspect/modelfile';
-import type { DecoratorCommand, DecoratorCommandTarget } from './types';
+import type {
+    DecoratorCommand,
+    DecoratorCommandTarget,
+    DecorateModelsOptions,
+    ExtractDecoratorsOptions
+} from './types';
 /* eslint-enable no-unused-vars */
 
 const DCS_VERSION = '0.4.0';
@@ -366,7 +371,7 @@ class DecoratorManager {
      * @param {*} decoratorCommandSet a DecoratorCommandSet object, or an array of DecoratorCommandSet objects
      * @param {boolean} shouldMigrate migrate the decoratorCommandSet $class to match the dcs model version
      * @param {boolean} shouldValidate validate that decorator command set is valid
-     * @param {boolean} shouldValidateCommands validate the decorator command set targets. Note that
+     * @param {boolean} shouldValidateCommands validate the decorator command set targets. Note that the validate option must also be true.
      * @private
      */
     static migrateAndValidate(modelManager, decoratorCommandSet, shouldMigrate, shouldValidate, shouldValidateCommands) {
@@ -417,7 +422,7 @@ class DecoratorManager {
      * and selective cloning instead of deep-cloning the entire AST.
      * @param {ModelManager} modelManager the input model manager
      * @param {*} decoratorCommandSet the DecoratorCommandSet object, or an array of DecoratorCommandSet objects
-     * @param {object} [options] - decorator models options. Options include validate (validate the command set), validateCommands (validate command targets; requires validate), migrate (migrate the command set version), defaultNamespace (default namespace for decorators without one), skipValidationAndResolution (disable both metamodel resolution and validation), disableMetamodelResolution (disable metamodel resolution), and disableMetamodelValidation (disable metamodel validation).
+     * @param {DecorateModelsOptions} [options] - options for applying decorator commands.
      * @returns {ModelManager} a new model manager with the decorations applied
      */
     static decorateModels(modelManager, decoratorCommandSet, options?) {
@@ -533,7 +538,7 @@ class DecoratorManager {
     /**
      * Extracts all the decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options. Options include removeDecoratorsFromModel (whether to strip decorators from models) and locale (locale for the extracted vocabulary set).
+     * @param {ExtractDecoratorsOptions} options - options for extracting decorators and vocabularies.
      * @returns {ExtractDecoratorsResult} - a new model manager with the decorations removed and a list of extracted decorator jsons and vocab yamls
      */
     static extractDecorators(modelManager,options) {
@@ -554,7 +559,7 @@ class DecoratorManager {
     /**
      * Extracts all the vocab decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options. Options include removeDecoratorsFromModel (whether to strip decorators from models) and locale (locale for the extracted vocabulary set).
+     * @param {ExtractDecoratorsOptions} options - options for extracting decorators and vocabularies.
      * @returns {ExtractDecoratorsResult} - a new model manager with/without the decorators and vocab yamls
      */
     static extractVocabularies(modelManager,options) {
@@ -574,7 +579,7 @@ class DecoratorManager {
     /**
      * Extracts all the non-vocab decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options. Options include removeDecoratorsFromModel (whether to strip decorators from models) and locale (locale for the extracted vocabulary set).
+     * @param {ExtractDecoratorsOptions} options - options for extracting decorators and vocabularies.
      * @returns {ExtractDecoratorsResult} - a new model manager with/without the decorators and a list of extracted decorator jsons
      */
     static extractNonVocabDecorators(modelManager,options) {
