@@ -24,26 +24,28 @@ import type ModelFile from './modelfile';
  * @extends BaseFileException
  * @see See  {@link BaseFileException}
  * @class
- * @memberof module:concerto-core
  */
 class IllegalModelException extends BaseFileException {
     /**
      * Create an IllegalModelException.
-     * @param {string} message - the message for the exception
+     * @param {string | Error} message - the error message or Error associated with the exception
      * @param {ModelFile} [modelFile] - the modelfile associated with the exception
-     * @param {Object} [fileLocation] - location details of the error within the model file.
-     * @param {number} fileLocation.start.line - start line of the error location.
-     * @param {number} fileLocation.start.column - start column of the error location.
-     * @param {number} fileLocation.end.line - end line of the error location.
-     * @param {number} fileLocation.end.column - end column of the error location.
+     * @param {object} [fileLocation] - Location details of the error within the model file.
+     * @param {object} [fileLocation.start] - Starting position of the error.
+     * @param {number} [fileLocation.start.line] - Starting line number.
+     * @param {number} [fileLocation.start.column] - Starting column number.
+     * @param {object} [fileLocation.end] - Ending position of the error.
+     * @param {number} [fileLocation.end.line] - Ending line number.
+     * @param {number} [fileLocation.end.column] - Ending column number.
      * @param {string} [component] - the component which throws this error
      */
-    constructor(message, modelFile?, fileLocation?, component?) {
+    constructor(message: string | Error, modelFile?: ModelFile, fileLocation?: { start: { line: number; column: number }; end: { line: number; column: number } }, component?: string) {
 
         let messageSuffix = '';
-        let fileName = null;
-        if(modelFile && modelFile.getName()) {
-            fileName = modelFile.getName();
+        let fileName: string | null = null;
+        const modelFileName = modelFile ? modelFile.getName() : null;
+        if(modelFileName) {
+            fileName = modelFileName;
             messageSuffix = 'File \'' + fileName + '\': ' ;
         }
 
@@ -56,7 +58,12 @@ class IllegalModelException extends BaseFileException {
         // First character to be uppercase
         messageSuffix = messageSuffix.charAt(0).toUpperCase() + messageSuffix.slice(1);
 
-        super(message, fileLocation, message + ' ' + messageSuffix, fileName, component || '@accordproject/concerto-core');
+        const errorMessage = message instanceof Error ? message.message : message;
+        const fileLocationString = fileLocation
+            ? 'line ' + fileLocation.start.line + ' column ' + fileLocation.start.column +
+                ', to line ' + fileLocation.end.line + ' column ' + fileLocation.end.column
+            : null;
+        super(errorMessage, fileLocationString, errorMessage + ' ' + messageSuffix, fileName, component || '@accordproject/concerto-core');
     }
 }
 

@@ -25,7 +25,12 @@ import { jsonToYaml, yamlToJson } from './dcsconverter';
 // Types needed for TypeScript generation.
 /* eslint-disable no-unused-vars */
 import type ModelFile from './introspect/modelfile';
-import type { DecoratorCommand, DecoratorCommandTarget } from './types';
+import type {
+    DecoratorCommand,
+    DecoratorCommandTarget,
+    DecorateModelsOptions,
+    ExtractDecoratorsOptions
+} from './types';
 /* eslint-enable no-unused-vars */
 
 const DCS_VERSION = '0.4.0';
@@ -146,7 +151,6 @@ interface CommandIndex {
 /**
  * Utility functions to work with
  * [DecoratorCommandSet](https://models.accordproject.org/concerto/decorators.cto)
- * @memberof module:concerto-core
  */
 class DecoratorManager {
 
@@ -367,9 +371,7 @@ class DecoratorManager {
      * @param {*} decoratorCommandSet a DecoratorCommandSet object, or an array of DecoratorCommandSet objects
      * @param {boolean} shouldMigrate migrate the decoratorCommandSet $class to match the dcs model version
      * @param {boolean} shouldValidate validate that decorator command set is valid
-     * with respect to to decorator command set model
-     * @param {boolean} shouldValidateCommands validate the decorator command set targets. Note that
-     * the validate option must also be true
+     * @param {boolean} shouldValidateCommands validate the decorator command set targets. Note that the validate option must also be true.
      * @private
      */
     static migrateAndValidate(modelManager, decoratorCommandSet, shouldMigrate, shouldValidate, shouldValidateCommands) {
@@ -420,19 +422,17 @@ class DecoratorManager {
      * and selective cloning instead of deep-cloning the entire AST.
      * @param {ModelManager} modelManager the input model manager
      * @param {*} decoratorCommandSet the DecoratorCommandSet object, or an array of DecoratorCommandSet objects
-     * @param {object} [options] - decorator models options
-     * @param {boolean} [options.validate] - validate that decorator command set is valid
-     * with respect to to decorator command set model
-     * @param {boolean} [options.validateCommands] - validate the decorator command set targets. Note that
-     * the validate option must also be true
-     * @param {boolean} [options.migrate] - migrate the decoratorCommandSet $class to match the dcs model version
-     * @param {boolean} [options.defaultNamespace] - the default namespace to use for decorator commands that include a decorator without a namespace
-     * @param {boolean} [options.skipValidationAndResolution] - optional flag to disable both metamodel resolution and validation, only use if you are sure that the model manager has fully resolved models
-     * @param {boolean} [options.disableMetamodelResolution] - flag to disable metamodel resolution, only use if you are sure that the model manager has fully resolved models
-     * @param {boolean} [options.disableMetamodelValidation] - flag to disable metamodel validation, only use if you are sure that the models and decorators are already validated
+     * @param {DecorateModelsOptions} [options] - Options for applying decorator commands.
+     * @param {boolean} [options.validate] - Validate the structure of the decorator command set.
+     * @param {boolean} [options.validateCommands] - Validate command targets; requires validate to be true.
+     * @param {boolean} [options.migrate] - Migrate the decorator command set to the current model version.
+     * @param {string} [options.defaultNamespace] - Default namespace for decorators without one.
+     * @param {boolean} [options.skipValidationAndResolution] - Skip both resolution and validation; only safe when the models are already fully resolved.
+     * @param {boolean} [options.disableMetamodelResolution] - Disable metamodel resolution; only safe when the models are already fully resolved.
+     * @param {boolean} [options.disableMetamodelValidation] - Disable metamodel validation; only safe when the models and decorators are already validated.
      * @returns {ModelManager} a new model manager with the decorations applied
      */
-    static decorateModels(modelManager, decoratorCommandSet, options?) {
+    static decorateModels(modelManager, decoratorCommandSet, options?: DecorateModelsOptions) {
         if (!decoratorCommandSet || decoratorCommandSet?.length === 0) {
             return modelManager;
         }
@@ -545,19 +545,19 @@ class DecoratorManager {
     /**
      * Extracts all the decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options
-     * @param {boolean} options.removeDecoratorsFromModel - flag to strip out decorators from models
-     * @param {string} options.locale - locale for extracted vocabulary set
+     * @param {ExtractDecoratorsOptions} [options] - options for extracting decorators and vocabularies.
+     * @param {boolean} [options.removeDecoratorsFromModel=false] - Remove decorators from the returned model manager.
+     * @param {string} [options.locale=en] - Locale used when extracting vocabulary labels.
      * @returns {ExtractDecoratorsResult} - a new model manager with the decorations removed and a list of extracted decorator jsons and vocab yamls
      */
-    static extractDecorators(modelManager,options) {
-        options = {
+    static extractDecorators(modelManager, options?: ExtractDecoratorsOptions) {
+        const resolvedOptions = {
             removeDecoratorsFromModel: false,
-            locale:'en',
+            locale: 'en',
             ...options
         };
         const sourceAst = modelManager.getAst(true, true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_ALL);
+        const decoratorExtrator = new DecoratorExtractor(resolvedOptions.removeDecoratorsFromModel, resolvedOptions.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_ALL);
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,
@@ -568,19 +568,19 @@ class DecoratorManager {
     /**
      * Extracts all the vocab decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options
-     * @param {boolean} options.removeDecoratorsFromModel - flag to strip out vocab decorators from models
-     * @param {string} options.locale - locale for extracted vocabulary set
+     * @param {ExtractDecoratorsOptions} [options] - options for extracting decorators and vocabularies.
+     * @param {boolean} [options.removeDecoratorsFromModel=false] - Remove decorators from the returned model manager.
+     * @param {string} [options.locale=en] - Locale used when extracting vocabulary labels.
      * @returns {ExtractDecoratorsResult} - a new model manager with/without the decorators and vocab yamls
      */
-    static extractVocabularies(modelManager,options) {
-        options = {
+    static extractVocabularies(modelManager, options?: ExtractDecoratorsOptions) {
+        const resolvedOptions = {
             removeDecoratorsFromModel: false,
-            locale:'en',
+            locale: 'en',
             ...options
         };
         const sourceAst = modelManager.getAst(true, true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_VOCAB);
+        const decoratorExtrator = new DecoratorExtractor(resolvedOptions.removeDecoratorsFromModel, resolvedOptions.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_VOCAB);
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,
@@ -590,19 +590,19 @@ class DecoratorManager {
     /**
      * Extracts all the non-vocab decorator commands from all the models in modelManager
      * @param {ModelManager} modelManager the input model manager
-     * @param {object} options - decorator models options
-     * @param {boolean} options.removeDecoratorsFromModel - flag to strip out non-vocab decorators from models
-     * @param {string} options.locale - locale for extracted vocabulary set
+     * @param {ExtractDecoratorsOptions} [options] - options for extracting decorators and vocabularies.
+     * @param {boolean} [options.removeDecoratorsFromModel=false] - Remove decorators from the returned model manager.
+     * @param {string} [options.locale=en] - Locale used when extracting vocabulary labels.
      * @returns {ExtractDecoratorsResult} - a new model manager with/without the decorators and a list of extracted decorator jsons
      */
-    static extractNonVocabDecorators(modelManager,options) {
-        options = {
+    static extractNonVocabDecorators(modelManager, options?: ExtractDecoratorsOptions) {
+        const resolvedOptions = {
             removeDecoratorsFromModel: false,
-            locale:'en',
+            locale: 'en',
             ...options
         };
         const sourceAst = modelManager.getAst(true);
-        const decoratorExtrator = new DecoratorExtractor(options.removeDecoratorsFromModel, options.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_NON_VOCAB);
+        const decoratorExtrator = new DecoratorExtractor(resolvedOptions.removeDecoratorsFromModel, resolvedOptions.locale, DCS_VERSION, sourceAst, DecoratorExtractor.Action.EXTRACT_NON_VOCAB);
         const collectionResp = decoratorExtrator.extract();
         return {
             modelManager: collectionResp.updatedModelManager,

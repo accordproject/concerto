@@ -27,7 +27,13 @@ import TypeNotFoundException from './typenotfoundexception';
 import MetamodelException from './metamodelexception';
 import rootModelModule from './rootmodelhelper';
 import decoratorModelModule from './decoratormodelhelper';
-import type { ModelFileSource, ModelManagerOptions } from './types';
+import type {
+    ModelFileSource,
+    ModelManagerOptions,
+    WriteModelsToFileSystemOptions,
+    GetModelsOptions,
+    FilterOptions
+} from './types';
 import type { AstNode } from './introspect/decorated';
 type ModelFileInstance = InstanceType<typeof ModelFile>;
 type ModelFileInput = string | ModelFileInstance;
@@ -86,7 +92,6 @@ const EXCLUDE_NS = ['concerto@1.0.0', 'concerto', 'concerto.decorator@1.0.0'];
  *
  * Use the {@link Concerto} class to validate instances.
  *
- * @memberof module:concerto-core
  */
 class BaseModelManager {
      modelFiles: Record<string, ModelFileInstance>;
@@ -99,7 +104,6 @@ class BaseModelManager {
      metamodelModelFile: ModelFileInstance;
     /**
      * Create the ModelManager.
-     * @constructor
      * @param {object} [options] - ModelManager options, also passed to Serializer
      * @param {Object} [options.regExp] - An alternative regular expression engine.
      * @param {boolean} [options.metamodelValidation] - When true, modelfiles will be validated
@@ -492,11 +496,10 @@ class BaseModelManager {
      * Write all models in this model manager to the specified path in the file system
      *
      * @param {string} path to a local directory
-     * @param {Object} [options] - Options object
-     * @param {boolean} options.includeExternalModels -
-     *  If true, external models are written to the file system. Defaults to true
+     * @param {WriteModelsToFileSystemOptions} [options] - Options for writing model files.
+     * @param {boolean} [options.includeExternalModels=true] - Whether to write external model files.
      */
-    writeModelsToFileSystem(path, options = {}) {
+    writeModelsToFileSystem(path: string, options: WriteModelsToFileSystemOptions = {}) {
         // A ModelFile is only writable if it knows its own file name and carries its CTO
         // source: one built from an AST alone has neither. Narrowing here rather than casting
         // keeps WritableModelFile an honest statement of what the writer needs, and turns what
@@ -543,12 +546,11 @@ class BaseModelManager {
 
     /**
      * Gets all the Concerto models
-     * @param {Object} [options] - Options object
-     * @param {boolean} options.includeExternalModels -
-     *  If true, external models are written to the file system. Defaults to true
+     * @param {GetModelsOptions} [options] - Options for retrieving model files.
+     * @param {boolean} [options.includeExternalModels=true] - Whether to include external model files.
      * @return {Array<{name:string, content:string}>} the name and content of each CTO file
      */
-    getModels(options?: { includeExternalModels?: boolean }) {
+    getModels(options?: GetModelsOptions) {
         const modelFiles = this.getModelFiles();
         let models: Array<{ name: string; content: string | null | undefined }> = [];
         const opts = Object.assign({
@@ -902,11 +904,11 @@ class BaseModelManager {
      * ModelFiles with no declarations after filtering will be removed.
      *
      * @param {FilterFunction} predicate - the filter function over a Declaration object
-     * @param {Object} [options] - options for the filter method
-     * @param {boolean} [options.disableValidation] — If true then the model files are not validated
+     * @param {FilterOptions} [options] - Options for filtering the model manager.
+     * @param {boolean} [options.disableValidation=false] - Whether to skip validation of the filtered model manager.
      * @returns {BaseModelManager} - the filtered ModelManager
      */
-    filter(predicate, options?){
+    filter(predicate, options?: FilterOptions) {
         const modelManager = new BaseModelManager({...this.options}, this.processFile);
         const filteredModels: ModelFileInstance[] = [];
 
