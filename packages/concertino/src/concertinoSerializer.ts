@@ -486,9 +486,15 @@ function convertToConcertino(metamodel: IModels): IConcertino {
             models: {},
         },
     };
+    // The field that each `identified by` declaration names, which can be an inherited one
+    const identifierNames = new Map<string, string>();
     metamodel.models.forEach((model) => {
         const modelNamespace = model.namespace;
         (model.declarations || []).forEach((declaration) => {
+            const identified = (declaration as IConceptDeclaration).identified;
+            if (identified && 'name' in identified) {
+                identifierNames.set(`${modelNamespace}.${declaration.name}`, identified.name as string);
+            }
             const declarationEntry = dispatchDeclaration(declaration, { modelNamespace });
             concertino.declarations[`${modelNamespace}.${declaration.name}`] = declarationEntry;
         });
@@ -499,7 +505,7 @@ function convertToConcertino(metamodel: IModels): IConcertino {
             decorators: model.decorators,
         };
     });
-    Object.values(concertino.declarations).forEach((declaration) => {
+    Object.entries(concertino.declarations).forEach(([fullyQualifiedName, declaration]) => {
 
         // Denormalize inherited properties
         if (declaration.type === 'ConceptDeclaration') {
@@ -516,6 +522,14 @@ function convertToConcertino(metamodel: IModels): IConcertino {
                             })
                         );
                         Object.assign(inheritedProperties, currentParentProperties);
+                    }
+                });
+                // The type that declares an inherited field doesn't know that a subtype is
+                // identified by it, so mark it here for that subtype and the types below it
+                [fullyQualifiedName, ...concept.extends].forEach((name) => {
+                    const identifierName = identifierNames.get(name);
+                    if (identifierName !== undefined && inheritedProperties[identifierName]) {
+                        inheritedProperties[identifierName].isIdentifier = true;
                     }
                 });
                 concept.properties = {

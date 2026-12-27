@@ -533,13 +533,38 @@ function transformEnum(name: string, declaration: IConcertinoEnumDeclaration, al
 }
 
 /**
+ * Finds the inherited property that a concept itself is `identified by`.
+ * A subtype of an identified type has the identifier too, so the property
+ * only counts when no ancestor is already identified by it. If an ancestor is
+ * missing (a partial model) that is unknown, and nothing is returned.
+ * @param {IConcertinoConceptDeclaration} declaration - The concept declaration.
+ * @param {IConcertino} concertino - The Concertino object.
+ * @returns {string | undefined} The property name, if there is one.
+ */
+function inheritedIdentifier(declaration: IConcertinoConceptDeclaration, concertino: IConcertino): string | undefined {
+    const identifier = Object.entries(declaration.properties ?? {})
+        .find(([name, property]) => name !== '$identifier' && property.isIdentifier && property.inheritedFrom !== undefined);
+    const isDeclaredHere = identifier && (declaration.extends ?? [])
+        // the root types (`concerto@1.0.0.Asset`) are not part of the document
+        .filter((ancestor) => ModelUtil.getNamespace(ancestor) !== 'concerto@1.0.0')
+        .every((ancestor) => {
+            const parent = concertino.declarations[ancestor] as IConcertinoConceptDeclaration | undefined;
+            return parent !== undefined && !parent.properties?.[identifier[0]]?.isIdentifier;
+        });
+    return isDeclaredHere ? identifier[0] : undefined;
+}
+
+/**
  * Converts a Concertino ConceptDeclaration to Concerto metamodel format.
  * @param {string} name - The concept name.
  * @param {IConcertinoConceptDeclaration} declaration - The concept declaration.
+ * @param {Aliases} aliases - The model's import aliases.
+ * @param {IConcertino} concertino - The Concertino object.
  * @returns {IConceptDeclaration} The Concerto concept declaration.
  */
-function transformConcept(name: string, declaration: IConcertinoConceptDeclaration, aliases: Aliases): IConceptDeclaration {
-    const { properties, identifier } = transformProperties(declaration.properties ?? {}, aliases);
+function transformConcept(name: string, declaration: IConcertinoConceptDeclaration, aliases: Aliases, concertino: IConcertino): IConceptDeclaration {
+    const { properties, identifier: ownIdentifier } = transformProperties(declaration.properties ?? {}, aliases);
+    const identifier = ownIdentifier ?? inheritedIdentifier(declaration, concertino);
     const result: IConceptDeclaration = {
         $class: `concerto.metamodel@1.0.0.${declaration.prototype || 'ConceptDeclaration'}`,
         name,
@@ -576,14 +601,15 @@ function transformConcept(name: string, declaration: IConcertinoConceptDeclarati
  * Converts a list of Concertino declarations to Concerto metamodel format.
  * @param {string} namespace - The namespace.
  * @param {[string, IConcertinoDeclaration][]} declarations - The list of declarations.
- * @param {Aliases} [aliases] - The model's import aliases.
+ * @param {Aliases} aliases - The model's import aliases.
+ * @param {IConcertino} concertino - The Concertino object.
  * @returns {any[]} The array of Concerto declarations.
  */
-function transformDeclarations(namespace: string, declarations: [string, IConcertinoDeclaration][], aliases: Aliases = NO_ALIASES): any[] {
+function transformDeclarations(namespace: string, declarations: [string, IConcertinoDeclaration][], aliases: Aliases, concertino: IConcertino): any[] {
     return declarations.map(([name, declaration]) => {
         switch (declaration.type) {
         case 'ConceptDeclaration':
-            return transformConcept(name, declaration as IConcertinoConceptDeclaration, aliases);
+            return transformConcept(name, declaration as IConcertinoConceptDeclaration, aliases, concertino);
         case 'EnumDeclaration':
             return transformEnum(name, declaration as IConcertinoEnumDeclaration, aliases);
         case 'StringScalar':
@@ -643,7 +669,7 @@ function convertToMetamodel(concertino: IConcertino): IModels {
             namespace,
         };
 
-        const ctoDeclarations = transformDeclarations(namespace, declarations, aliasesOf(concertino.metadata.models[namespace]?.imports));
+        const ctoDeclarations = transformDeclarations(namespace, declarations, aliasesOf(concertino.metadata.models[namespace]?.imports), concertino);
         if (ctoDeclarations.length > 0){
             model.declarations = ctoDeclarations;
         }
