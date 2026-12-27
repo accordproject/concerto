@@ -19,7 +19,7 @@
     "postlicchk": "npm run doc",
     "doc": "jsdoc --pedantic --recurse -c jsdoc.json",
     "test": "nyc mocha -r ts-node/register --recursive -t 10000",
-    "test:updateSnapshots": "UPDATE_SNAPSHOT=1 nyc mocha -r ts-node/register  --recursive -t 10000",
+    "test:updateSnapshots": "cross-env UPDATE_SNAPSHOT=1 nyc mocha -r ts-node/register  --recursive -t 10000",
     "test:watch": "nyc mocha -r ts-node/register --watch --recursive -t 10000",
     "build": "tsc -p tsconfig.build.json && npm run build:esm",
     "build:esm": "node ../../scripts/build-esm.js"
@@ -47,6 +47,7 @@
     "chai": "4.3.6",
     "chai-as-promised": "7.1.1",
     "chai-things": "0.2.0",
+    "cross-env": "7.0.3",
     "eslint": "8.57.1",
     "jsdoc": "4.0.5",
     "license-check-and-add": "2.3.6",
