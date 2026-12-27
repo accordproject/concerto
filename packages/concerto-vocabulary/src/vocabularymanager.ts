@@ -387,20 +387,21 @@ class VocabularyManager {
                     }
                 }
 
+                const isMap = Boolean(decl.isMapDeclaration?.());
                 let propertyNames: string[] = [];
-                if (decl.getProperties) {
-                    propertyNames = decl.getProperties().map((p: any) => p.getName());
-                } else if (decl.isMapDeclaration?.()) {
+                if (isMap) {
                     propertyNames = ['KEY', 'VALUE'];
+                } else if (decl.getProperties) {
+                    propertyNames = decl.getProperties().map((p: any) => p.getName());
                 } else {
                     return;
                 }
 
+                const propertyType = isMap ? 'mapElement' : 'property';
                 for (let p = 0; p < propertyNames.length; p++) {
                     const propertyName = propertyNames[p];
                     const propertyTerms = this.resolveTerms(modelManager, namespace, locale, declName, propertyName);
                     if (propertyTerms) {
-                        const propertyType = propertyName === 'KEY' || propertyName === 'VALUE' ? 'mapElement' : 'property';
                         const keys = Object.keys(propertyTerms);
                         for (let i = 0; i < keys.length; i++) {
                             const term = keys[i];
