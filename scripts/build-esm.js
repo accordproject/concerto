@@ -132,6 +132,18 @@ const stubNodeBuiltinsPlugin = {
     },
 };
 
+// Code for the start of every module in the Node build.
+const nodeBanner = [
+    'import { createRequire as __createRequire } from "module";',
+    'const require = __createRequire(import.meta.url);',
+    // The linter bundles spectral-cli, which looks up the rulesets that a custom
+    // ruleset extends relative to `__dirname`. ES modules don't have it.
+    ...(isNodeOnlyPackage ? [
+        'import { fileURLToPath as __fileURLToPath } from "url";',
+        'const __dirname = __fileURLToPath(new URL(".", import.meta.url));',
+    ] : []),
+].join('\n');
+
 /**
  * Build options for one ESM target.
  *
@@ -172,7 +184,7 @@ function buildOptionsFor(target) {
         // an ES module. A browser-targeted build must not carry a Node-only
         // `import ... from "module"`, which would break downstream bundlers.
         ...(isNode
-            ? { banner: { js: 'import { createRequire as __createRequire } from "module";\nconst require = __createRequire(import.meta.url);' } }
+            ? { banner: { js: nodeBanner } }
             : {
                 plugins: [stubNodeBuiltinsPlugin],
                 // The sources and their dependencies read `process.env` and

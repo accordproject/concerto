@@ -38,4 +38,7 @@ const concertoRuleset: RulesetDefinition = {
     }
 };
 
+// This package is CommonJS only. When Node imports it from an ES module, the default
+// import is the whole `module.exports` object, so ES modules need the named export.
+export { concertoRuleset };
 export default concertoRuleset;
