@@ -46,7 +46,9 @@ class Writer {
         }
         this.beforeBuffer += text;
         this.beforeBuffer += '\n';
-        this.linesWritten++;
+        // Does not update this.atLineStart because beforeBuffer is separate
+        // from buffer and always ends with a newline.
+        this.countLines(text + '\n', true);
     }
 
     /**
@@ -95,19 +97,31 @@ class Writer {
         }
 
         this.buffer += msg;
+        this.atLineStart = this.countLines(msg, this.atLineStart);
+    }
 
+    /**
+     * Updates linesWritten for each line started in text, including a last
+     * line with no newline, and returns whether text ends at a line start.
+     * @param text - the text being written
+     * @param atLineStart - whether the text begins at the start of a line
+     * @return whether the text ends at the start of a line
+     * @private
+     */
+    private countLines(text: string, atLineStart: boolean): boolean {
         // A line is counted when something is written at its start, so a
         // line without a trailing newline still counts, and the newline that
         // ends a line does not count it again.
-        for (const part of msg.split(/(\r\n|\r|\n)/)) {
+        for (const part of text.split(/(\r\n|\r|\n)/)) {
             if (part === '') {
                 continue;
             }
-            if (this.atLineStart) {
+            if (atLineStart) {
                 this.linesWritten++;
             }
-            this.atLineStart = part === '\r\n' || part === '\r' || part === '\n';
+            atLineStart = part === '\r\n' || part === '\r' || part === '\n';
         }
+        return atLineStart;
     }
 
     /**
