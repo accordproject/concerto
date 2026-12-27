@@ -562,4 +562,130 @@ declarations:
         const vm = new VocabularyManager({ enableVocValidator: true });
         (() => vm.addVocabulary(yaml)).should.throw();
     });
+
+    it('generateDecoratorCommands - targets property instead of mapElement for enum values named KEY or VALUE', () => {
+        const mm = new ModelManager();
+        mm.addCTOModel(`namespace org.acme.enumkv@1.0.0
+
+@Term("Sort order")
+enum SortOrder {
+  @Term("Sort by key")
+  @Term_description("Orders entries by their key")
+  o KEY
+  @Term("Sort by value")
+  o VALUE
+  @Term("Sort by timestamp")
+  o TIMESTAMP
+}`, 'enumkv.cto');
+
+        const extracted = DecoratorManager.extractVocabularies(mm, {
+            removeDecoratorsFromModel: true,
+            locale: 'en',
+        });
+
+        const vm = new VocabularyManager();
+        vm.addVocabulary(extracted.vocabularies[0]);
+
+        const commandSet = vm.generateDecoratorCommands(extracted.modelManager, 'en');
+        const keyCommands = commandSet.commands.filter(
+            (c) => c.target.declaration === 'SortOrder' && c.target.property === 'KEY'
+        );
+        keyCommands.should.have.lengthOf(2);
+        keyCommands.forEach((c) => {
+            should.not.exist(c.target.mapElement);
+        });
+
+        const valueCommands = commandSet.commands.filter(
+            (c) => c.target.declaration === 'SortOrder' && c.target.property === 'VALUE'
+        );
+        valueCommands.should.have.lengthOf(1);
+        should.not.exist(valueCommands[0].target.mapElement);
+
+        const redecorated = DecoratorManager.decorateModels(
+            extracted.modelManager,
+            commandSet,
+            { validate: true, validateCommands: true }
+        );
+        const sortOrder = redecorated.getModelFile('org.acme.enumkv@1.0.0').getType('SortOrder');
+        sortOrder.getProperty('KEY').getDecorator('Term').getArguments()[0].should.equal('Sort by key');
+        sortOrder.getProperty('KEY').getDecorator('Term_description').getArguments()[0].should.equal('Orders entries by their key');
+        sortOrder.getProperty('VALUE').getDecorator('Term').getArguments()[0].should.equal('Sort by value');
+        sortOrder.getProperty('TIMESTAMP').getDecorator('Term').getArguments()[0].should.equal('Sort by timestamp');
+    });
+
+    it('generateDecoratorCommands - distinguishes concept properties named KEY or VALUE from MapDeclaration elements', () => {
+        const mm = new ModelManager();
+        mm.addCTOModel(`namespace org.acme.mixedkv@1.0.0
+
+concept BaseEntry {
+  o String KEY
+}
+
+concept HeaderEntry extends BaseEntry {
+  o String VALUE
+  o String UNMAPPED
+}
+
+concept UntranslatedEntry {
+  o String KEY
+}
+
+map LookupTable {
+  o String
+  o String
+}`, 'mixedkv.cto');
+
+        const vm = new VocabularyManager();
+        vm.addVocabulary(`locale: en
+namespace: org.acme.mixedkv@1.0.0
+declarations:
+  - BaseEntry: Base Entry
+    properties:
+      - KEY: Entry Key
+  - HeaderEntry: Header Entry
+    properties:
+      - VALUE: Entry Value
+  - LookupTable: Lookup Table
+    properties:
+      - KEY: Lookup Key
+      - VALUE: Lookup Value
+`);
+
+        const commandSet = vm.generateDecoratorCommands(mm, 'en');
+
+        const untranslatedCommands = commandSet.commands.filter(
+            (c) => c.target.declaration === 'UntranslatedEntry'
+        );
+        untranslatedCommands.should.have.lengthOf(0);
+
+        const headerPropCommands = commandSet.commands.filter(
+            (c) => c.target.declaration === 'HeaderEntry' && c.target.property
+        );
+        headerPropCommands.map((c) => c.target.property).should.deep.equal(['VALUE', 'KEY']);
+        headerPropCommands.forEach((c) => {
+            should.not.exist(c.target.mapElement);
+        });
+
+        const mapCommands = commandSet.commands.filter(
+            (c) => c.target.declaration === 'LookupTable' && c.target.mapElement
+        );
+        mapCommands.map((c) => c.target.mapElement).should.deep.equal(['KEY', 'VALUE']);
+        mapCommands.forEach((c) => {
+            should.not.exist(c.target.property);
+        });
+
+        const decorated = DecoratorManager.decorateModels(
+            mm,
+            commandSet,
+            { validate: true, validateCommands: true }
+        );
+        const mf = decorated.getModelFile('org.acme.mixedkv@1.0.0');
+        const headerDecl = mf.getType('HeaderEntry');
+        headerDecl.getOwnProperty('VALUE').getDecorator('Term').getArguments()[0].should.equal('Entry Value');
+        headerDecl.getProperty('KEY').getDecorator('Term').getArguments()[0].should.equal('Entry Key');
+
+        const mapDecl = mf.getType('LookupTable');
+        mapDecl.getKey().getDecorator('Term').getArguments()[0].should.equal('Lookup Key');
+        mapDecl.getValue().getDecorator('Term').getArguments()[0].should.equal('Lookup Value');
+    });
 });
