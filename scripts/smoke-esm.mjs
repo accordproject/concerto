@@ -29,11 +29,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
 
 import { ModelManager, Factory, Serializer, ModelLoader, ModelUtil } from '@accordproject/concerto-core';
 import { FileWriter, InMemoryWriter, TypedStack, ModelWriter } from '@accordproject/concerto-util';
 import { Parser, Printer } from '@accordproject/concerto-cto';
 import { VocabularyManager } from '@accordproject/concerto-vocabulary';
+import { lintModel } from '@accordproject/concerto-linter';
 
 const require = createRequire(import.meta.url);
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'concerto-esm-smoke-'));
@@ -128,6 +130,33 @@ check('vocabulary manager constructs', () => {
     assert.ok(new VocabularyManager());
 });
 
+// The default ruleset is a CommonJS-only package, and spectral-cli is bundled into
+// the linter. Both only break when the linter is loaded as an ES module.
+check('linter applies its default ruleset', async () => {
+    const results = await lintModel('namespace smoke@1.0.0\nconcept ping {}', { ruleset: 'default' });
+    assert.ok(results.some(({ code }) => code === 'pascal-case-declarations'));
+});
+
+check('linter applies a custom ruleset that extends the default one', async () => {
+    // The packages that a ruleset extends are looked up from its own folder, so it
+    // can't go in the system's temporary folder.
+    const dir = fs.mkdtempSync(fileURLToPath(new URL('../packages/concerto-linter/dist/smoke-', import.meta.url)));
+    try {
+        const ruleset = path.join(dir, 'ruleset.yaml');
+        fs.writeFileSync(ruleset, [
+            'extends: "@accordproject/concerto-linter-default-ruleset"',
+            'rules:',
+            '  pascal-case-declarations: "off"',
+        ].join('\n'));
+        const results = await lintModel('namespace smoke@1.0.0\nconcept ping { o String Name }', { ruleset });
+        const codes = results.map(({ code }) => code);
+        assert.ok(codes.includes('camel-case-properties'));
+        assert.ok(!codes.includes('pascal-case-declarations'));
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 // The browser graph is shipped to bundlers we do not control. A free `process`
 // there is answered by a webpack consumer's ProvidePlugin with an extensionless
 // `process/browser` request, which webpack rejects as not fully specified from
@@ -162,6 +191,7 @@ check('ESM and CJS entry points expose the same names', async () => {
         '@accordproject/concerto-util',
         '@accordproject/concerto-cto',
         '@accordproject/concerto-vocabulary',
+        '@accordproject/concerto-linter',
     ]) {
         const esm = Object.keys(await import(name)).filter(key => key !== 'default').sort();
         const cjs = Object.keys(require(name)).sort();
