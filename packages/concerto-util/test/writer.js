@@ -51,6 +51,48 @@ describe('Writer', function () {
             writer.linesWritten.should.equal(1);
             writer.getLineCount().should.equal(1);
         });
+
+        it('counts an empty line', function() {
+            let writer = new Writer();
+            writer.writeBeforeLine(0,'');
+            writer.beforeBuffer.should.equal('\n');
+            writer.getLineCount().should.equal(1);
+        });
+
+        it('counts each line when text contains newlines', function() {
+            let writer = new Writer();
+            writer.writeBeforeLine(0,'line1\nline2');
+            writer.beforeBuffer.should.equal('line1\nline2\n');
+            writer.getLineCount().should.equal(2);
+        });
+
+        it('counts \\r\\n as a single newline and handles mixed line endings', function() {
+            let writer = new Writer();
+            writer.writeBeforeLine(0,'a\r\nb\rc');
+            writer.beforeBuffer.should.equal('a\r\nb\rc\n');
+            writer.getLineCount().should.equal(3);
+        });
+
+        it('counts trailing and leading newlines in text', function() {
+            let writer = new Writer();
+            writer.writeBeforeLine(0,'a\nb\n');
+            writer.beforeBuffer.should.equal('a\nb\n\n');
+            writer.getLineCount().should.equal(3);
+
+            let writer2 = new Writer();
+            writer2.writeBeforeLine(0,'\nfoo');
+            writer2.beforeBuffer.should.equal('\nfoo\n');
+            writer2.getLineCount().should.equal(2);
+        });
+
+        it('does not disturb line tracking for write()', function() {
+            let writer = new Writer();
+            writer.write('first');
+            writer.writeBeforeLine(0,'h1\nh2');
+            writer.write(' second\n');
+            writer.getBuffer().should.equal('h1\nh2\nfirst second\n');
+            writer.getLineCount().should.equal(3);
+        });
     });
 
 
