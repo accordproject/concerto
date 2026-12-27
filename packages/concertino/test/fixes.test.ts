@@ -195,6 +195,43 @@ describe('converter fixes', () => {
         expect(concertino.declarations['a@1.0.0.M'].value.type).toBe('b@1.0.0.Foo');
     });
 
+    it('should keep an identifying field that is inherited', () => {
+        const metamodel = resolved([
+            'namespace b@1.0.0\nabstract concept Base extends Concept { o String id o String other }',
+            [
+                'namespace a@1.0.0',
+                'import b@1.0.0.{Base}',
+                'abstract concept Middle extends Base { o String m }',
+                'asset Thing identified by id extends Middle { o String t }',
+                'asset SubThing extends Thing {}',
+                'asset SubSubThing extends SubThing {}',
+                'asset Sibling identified by other extends Middle {}',
+                'concept Plain extends Middle {}',
+            ].join('\n'),
+        ]);
+        const { declarations } = expectLosslessRoundTrip(metamodel);
+        const identifiers = (name: string) => Object.values(declarations[name].properties)
+            .filter((property: any) => property.isIdentifier)
+            .map((property: any) => property.name);
+        expect(identifiers('a@1.0.0.Thing')).toStrictEqual(['id']);
+        expect(identifiers('a@1.0.0.SubThing')).toStrictEqual(['id']);
+        expect(identifiers('a@1.0.0.SubSubThing')).toStrictEqual(['id']);
+        expect(identifiers('a@1.0.0.Sibling')).toStrictEqual(['other']);
+        expect(identifiers('a@1.0.0.Plain')).toStrictEqual([]);
+        expect(identifiers('a@1.0.0.Middle')).toStrictEqual([]);
+        expect(identifiers('b@1.0.0.Base')).toStrictEqual([]);
+    });
+
+    it('should not redeclare an inherited identifier when an ancestor is filtered out', () => {
+        const concertino = convertToConcertino(resolved([
+            'namespace a@1.0.0\nabstract concept Base { o String id }\nasset Thing identified by id extends Base {}\nasset SubThing extends Thing {}',
+        ]));
+        delete concertino.declarations['a@1.0.0.Thing'];
+        const [model] = convertToMetamodel(concertino).models;
+        const subThing = model.declarations!.find(({ name }) => name === 'SubThing');
+        expect(subThing).not.toHaveProperty('identified');
+    });
+
     it('should keep one-sided ranges', () => {
         const metamodel = resolved([
             'namespace r@1.0.0\nscalar Upper extends Double range=[,1.0]\nscalar Lower extends Integer range=[0,]\nconcept C { o Double d range=[,1.0] o Long l range=[5,] o Upper u o Lower w }',
