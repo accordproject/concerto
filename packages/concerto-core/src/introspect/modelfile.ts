@@ -811,7 +811,9 @@ class ModelFile extends Decorated {
                 this.addImportShortName((imp as IImportType).name, ModelUtil.importFullyQualifiedNames(imp)[0]);
             }
             if(imp.uri) {
-                this.importUriMap[ModelUtil.importFullyQualifiedNames(imp)[0]] = imp.uri;
+                ModelUtil.importFullyQualifiedNames(imp).forEach((fqn) => {
+                    this.importUriMap[fqn] = imp.uri!;
+                });
             }
         });
 
