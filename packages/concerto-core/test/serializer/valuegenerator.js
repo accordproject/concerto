@@ -324,7 +324,9 @@ describe('ValueGenerator', function() {
             ['Double', -2000.0, -1000.0],
             ['Double', 1000.5, null],
             ['Double', 6681493, 6681493],
+            ['Long', 5495085088858253, 5495085088858253],
             ['Double', 0.0001, 0.0004],
+            ['Double', 1e305, 1e308],
         ].forEach(([type, min, max]) => {
             it(`getRange should return a ${type} inside the range [${min ?? ''},${max ?? ''}]`, function() {
                 for (let i = 0; i < 100; i++) {

@@ -74,11 +74,7 @@ const restrictRange = (userMin: number | null, userMax: number | null, limit: nu
  * @return {number} a number
  */
 const randomNumberInRangeWithPrecision = function (userMin: number, userMax: number, precision: number) {
-    userMax += precision;
-    userMax = userMax / precision;
-    userMin = userMin / precision;
-    let randomNumber = (Math.random() * (userMax - userMin) + userMin);
-    return randomNumber / (1 / precision);
+    return Math.random() * (userMax + precision - userMin) + userMin;
 };
 
 /**
@@ -100,7 +96,8 @@ const getRange = (lowerBound, upperBound, type) => {
     switch(type){
     case 'Long': {
         const [low, high] = restrictRange(min, max, Math.pow(2, 32));
-        return Math.floor(randomNumberInRangeWithPrecision(low, high, 1));
+        // Adding 1 to a very large bound loses precision, which can move the value past it
+        return Math.min(Math.floor(randomNumberInRangeWithPrecision(low, high, 1)), high);
     }
     case 'Integer': {
         const [low, high] = restrictRange(min, max, Math.pow(2, 16));
