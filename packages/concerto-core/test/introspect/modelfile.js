@@ -141,6 +141,42 @@ describe('ModelFile', () => {
             (mf.getImportURI('org.doge.Foo') === null).should.be.true;
         });
 
+        it('should map external import URIs for all types in ImportTypes', () => {
+            const imports = [ {
+                $class: `${MetaModelNamespace}.ImportTypes`,
+                namespace: 'org.freddos@1.0.0',
+                types: ['Foo', 'Bar', 'Baz'],
+                aliasedTypes: [{
+                    $class: `${MetaModelNamespace}.AliasedType`,
+                    name: 'Baz',
+                    aliasedName: 'Qux'
+                }],
+                uri: 'https://freddos.org/model.cto'
+            }, {
+                $class: `${MetaModelNamespace}.ImportTypes`,
+                namespace: 'org.empty@1.0.0',
+                types: [],
+                uri: 'https://empty.org/model.cto'
+            } ];
+            const ast = {
+                $class: `${MetaModelNamespace}.Model`,
+                namespace: 'org.acme@1.0.0',
+                imports: imports,
+                declarations: [ ]
+            };
+            sandbox.stub(Parser, 'parse').returns(ast);
+            const mf = ParserUtil.newModelFile(modelManager, 'fake definitions');
+            mf.getExternalImports().should.deep.equal({
+                'org.freddos@1.0.0.Foo': 'https://freddos.org/model.cto',
+                'org.freddos@1.0.0.Bar': 'https://freddos.org/model.cto',
+                'org.freddos@1.0.0.Baz': 'https://freddos.org/model.cto',
+            });
+            mf.getImportURI('org.freddos@1.0.0.Foo').should.equal('https://freddos.org/model.cto');
+            mf.getImportURI('org.freddos@1.0.0.Bar').should.equal('https://freddos.org/model.cto');
+            mf.getImportURI('org.freddos@1.0.0.Baz').should.equal('https://freddos.org/model.cto');
+            (mf.getImportURI('undefined') === null).should.be.true;
+        });
+
         it('should throw for a bad namespace part', () => {
             const ast = {
                 $class: `${MetaModelNamespace}.Model`,
