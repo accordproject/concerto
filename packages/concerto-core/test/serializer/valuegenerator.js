@@ -297,7 +297,6 @@ describe('ValueGenerator', function() {
                 [0.0, null],
                 [0.0, 0.0],
                 [null, null],
-                [6681493, 6681493],
                 [Infinity, Infinity],
                 [-Infinity, -Infinity],
                 [-Infinity, Infinity],
@@ -310,6 +309,31 @@ describe('ValueGenerator', function() {
                 const atMostValue = max ? Math.max(Math.min(max, absoluteMax), -absoluteMax): absoluteMax;
                 expect(output).to.be.at.least(atLeastValue);
                 expect(output).to.be.at.most(atMostValue);
+            });
+        });
+
+        [
+            ['Integer', 100000, 200000],
+            ['Integer', -200000, -100000],
+            ['Integer', 100000, null],
+            ['Integer', null, -100000],
+            ['Integer', 60000, 70000],
+            ['Long', 5000000000, 6000000000],
+            ['Long', null, -5000000000],
+            ['Double', 1000.0, 2000.0],
+            ['Double', -2000.0, -1000.0],
+            ['Double', 1000.5, null],
+            ['Double', 6681493, 6681493],
+            ['Long', 5495085088858253, 5495085088858253],
+            ['Double', 0.0001, 0.0004],
+            ['Double', 1e305, 1e308],
+        ].forEach(([type, min, max]) => {
+            it(`getRange should return a ${type} inside the range [${min ?? ''},${max ?? ''}]`, function() {
+                for (let i = 0; i < 100; i++) {
+                    const output = ValueGeneratorFactory.sample().getRange(min, max, type);
+                    expect(output).to.be.at.least(min ?? -Infinity);
+                    expect(output).to.be.at.most(max ?? Infinity);
+                }
             });
         });
     });

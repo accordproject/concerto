@@ -40,29 +40,41 @@ const generateSentence = () => {
 };
 
 /**
+ * Restrict a range to the global limits, so that samples stay reasonably small.
+ * A range that lies entirely outside the limits is kept as it is, because every
+ * value inside the limits would be invalid. If such a range is open-ended, its
+ * only finite bound is used for both ends.
+ * @param {number|null} userMin - Lower bound on the range, inclusive. Defaults to -limit
+ * @param {number|null} userMax - Upper bound on the range, inclusive. Defaults to limit
+ * @param {number} limit - Global limit on the magnitude of the range
+ * @return {number[]} the lower and upper bound to generate a value in
+ * @private
+ */
+const restrictRange = (userMin: number | null, userMax: number | null, limit: number): [number, number] => {
+    const hasMin = Number.isFinite(userMin);
+    const hasMax = Number.isFinite(userMax);
+    if (hasMin && userMin! > limit) {
+        return [userMin!, hasMax ? userMax! : userMin!];
+    }
+    if (hasMax && userMax! < -limit) {
+        return [hasMin ? userMin! : userMax!, userMax!];
+    }
+    return [
+        Math.min(Math.max(userMin ?? -limit, -limit), limit),
+        Math.max(Math.min(userMax ?? limit, limit), -limit),
+    ];
+};
+
+/**
  * Generate a random number within a given range with
- * a prescribed precision and inside a global range
- * @param {*} userMin - Lower bound on the range, inclusive. Defaults to systemMin
- * @param {*} userMax - Upper bound on the range, inclusive. Defaults to systemMax
- * @param {*} precision - The precision of values returned, e.g. a value of `1` returns only whole numbers
- * @param {*} systemMin - Global minimum on the range, takes precidence over the userMin
- * @param {*} systemMax - Global maximum on the range, takes precidence over the userMax
+ * a prescribed precision
+ * @param {number} userMin - Lower bound on the range, inclusive
+ * @param {number} userMax - Upper bound on the range, inclusive
+ * @param {number} precision - The precision of values returned, e.g. a value of `1` returns only whole numbers
  * @return {number} a number
  */
-const randomNumberInRangeWithPrecision = function (userMin, userMax, precision, systemMin, systemMax) {
-    if (userMin === null) {
-        userMin = systemMin;
-    }
-    userMin = Math.min(Math.max(userMin, systemMin), systemMax);
-    if (userMax === null || userMax > systemMax) {
-        userMax = systemMax;
-    }
-    userMax = Math.max(Math.min(userMax, systemMax), systemMin);
-    userMax += precision;
-    userMax = userMax / precision;
-    userMin = userMin / precision;
-    let randomNumber = (Math.random() * (userMax - userMin) + userMin);
-    return randomNumber / (1 / precision);
+const randomNumberInRangeWithPrecision = function (userMin: number, userMax: number, precision: number) {
+    return Math.random() * (userMax + precision - userMin) + userMin;
 };
 
 /**
@@ -82,22 +94,22 @@ const getRange = (lowerBound, upperBound, type) => {
         max = lowerBound;
     }
     switch(type){
-    case 'Long':
-        return Math.floor(
-            randomNumberInRangeWithPrecision(min, max, 1, -Math.pow(2, 32), Math.pow(2, 32))
-        );
+    case 'Long': {
+        const [low, high] = restrictRange(min, max, Math.pow(2, 32));
+        // Adding 1 to a very large bound loses precision, which can move the value past it
+        return Math.min(Math.floor(randomNumberInRangeWithPrecision(low, high, 1)), high);
+    }
     case 'Integer': {
-        return Math.floor(
-            randomNumberInRangeWithPrecision(min, max, 1, -Math.pow(2, 16), Math.pow(2, 16))
-        );
+        const [low, high] = restrictRange(min, max, Math.pow(2, 16));
+        return Math.floor(randomNumberInRangeWithPrecision(low, high, 1));
     }
     case 'Double': {
         // IEEE 754 numbers can be larger,
         // but we don't need the whole range when generating a sample random number
-        return Number(
-            randomNumberInRangeWithPrecision(min, max, 0.0001, -Math.pow(2, 8), Math.pow(2, 8))
-                .toFixed(3)
-        );
+        const [low, high] = restrictRange(min, max, Math.pow(2, 8));
+        const value = Number(randomNumberInRangeWithPrecision(low, high, 0.0001).toFixed(3));
+        // Rounding can move the value past a bound that has more than 3 decimal places
+        return Math.min(Math.max(value, low), high);
     }
     default:
         return 0;
