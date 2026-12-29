@@ -605,7 +605,7 @@ function transformDeclarations(namespace: string, declarations: [string, IConcer
  * @returns {Record<string, [string, IConcertinoDeclaration][]>} A map of namespaces to their declarations.
  */
 function groupDeclarationsByNamespace(concertino: IConcertino): Record<string, [string, IConcertinoDeclaration][]> {
-    const namespaces: Record<string, [string, IConcertinoDeclaration][]> = {};
+    const namespaces: Record<string, [string, IConcertinoDeclaration][]> = Object.create(null);
     Object.entries(concertino.declarations).forEach(([fullyQualifiedName, declaration]) => {
         const namespace = ModelUtil.getNamespace(fullyQualifiedName);
         if (!namespaces[namespace]) {

@@ -69,6 +69,18 @@ describe('concertino roundtripping (sample models)', () => {
 });
 
 describe('concertino edge cases and error handling', () => {
+    it('should roundtrip declarations in a namespace named constructor', () => {
+        const converter = new ConcertinoConverter();
+        const model = Parser.parse('namespace constructor\nconcept Thing {}', 'constructor.cto', { skipLocationNodes: true });
+        const concertino = converter.fromConcertoMetamodel({ models: [model] });
+
+        const metamodel = converter.toConcertoMetamodel(concertino);
+
+        expect(metamodel.models).toHaveLength(1);
+        expect(metamodel.models[0].namespace).toBe('constructor');
+        expect(metamodel.models[0].declarations?.[0].name).toBe('Thing');
+    });
+
     it('should validate without compiling the schema at run time', () => {
         // The schema is compiled at build time (scripts/generateSchemaValidator.js),
         // so ajv never compiles anything when the package runs.
