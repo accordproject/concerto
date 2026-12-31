@@ -297,7 +297,8 @@ class VocabularyManager {
             const fallbackOptions = term != null ? { ...options, generateMissing: false } : options;
             const fallback = this.getTerms(namespace, locale.substring(0, dashIndex), declarationName, propertyName, fallbackOptions);
             if (term != null && fallback != null) {
-                return { ...fallback, ...term };
+                const ownTerms = Object.fromEntries(Object.entries(term).filter(([, value]) => value != null));
+                return { ...fallback, ...ownTerms };
             }
             return term != null ? term : fallback;
         }

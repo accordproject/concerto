@@ -217,6 +217,37 @@ declarations:
         noBaseTerms.tooltip.should.equal('UK tooltip');
     });
 
+    it('getTerms - skips null and undefined regional terms when merging with base locale', () => {
+        const vm = new VocabularyManager();
+        vm.addVocabulary(`
+locale: en
+namespace: org.partial@1.0.0
+declarations:
+  - Truck: A truck
+    tooltip: Base tooltip
+    properties:
+      - weight: The weight of the truck
+        tooltip: Base weight tooltip
+`);
+        vm.addVocabulary(`
+locale: en-gb
+namespace: org.partial@1.0.0
+declarations:
+  - Truck:
+    tooltip: UK tip
+    properties:
+      - weight:
+        tooltip: UK weight tip
+`);
+        const declTerms = vm.getTerms('org.partial@1.0.0', 'en-gb', 'Truck');
+        declTerms.Truck.should.equal('A truck');
+        declTerms.tooltip.should.equal('UK tip');
+
+        const propTerms = vm.getTerms('org.partial@1.0.0', 'en-gb', 'Truck', 'weight');
+        propTerms.weight.should.equal('The weight of the truck');
+        propTerms.tooltip.should.equal('UK weight tip');
+    });
+
     it('getTerms - lookup property', () => {
         const terms = vocabularyManager.getTerms('org.acme@1.0.0', 'en', 'Truck', 'weight');
         terms.weight.should.equal('The weight of the truck');
