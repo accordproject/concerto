@@ -56,6 +56,12 @@ describe('IllegalModelException', function () {
             exc.fileName.should.equal(modelFile.getName());
         });
 
+        it('should have a file location object', function () {
+            let exc = new IllegalModelException('message', modelFile, fileLocation);
+            exc.getFileLocation().should.deep.equal(fileLocation);
+            exc.getFileLocation().start.line.should.be.a('number');
+        });
+
         it('should have a stack trace', function () {
             let exc = new IllegalModelException('message', modelFile, fileLocation);
             exc.stack.should.be.a('string');

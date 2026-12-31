@@ -1,0 +1,27 @@
+{
+    "$schema": "https://typedoc.org/schema.json",
+    "entryPoints": [
+        "src/index.ts"
+    ],
+    "tsconfig": "./tsconfig.build.json",
+    "out": "out",
+    "externalSymbolLinkMappings": {
+        "@accordproject/concerto-util": {
+            "BaseFileException": "#",
+            "BaseException": "#"
+        }
+    },
+    "intentionallyNotExported": [
+        "BaseModelManager",
+        "ModelFileInstance",
+        "ModelFileInput",
+        "ModelLoaderOptions",
+        "AstNode",
+        "DecoratorArgument",
+        "ModelManagerOptions",
+        "ModelFileSource",
+        "src/introspect/decorated.ts:Decorated.validate",
+        "src/introspect/decorated.ts:Decorated.accept"
+    ],
+    "treatWarningsAsErrors": true
+}

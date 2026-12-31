@@ -46,7 +46,6 @@ import type { GenerateOptions, InstanceGeneratorParameters } from './types';
  * and assets.
  *
  * @class
- * @memberof module:concerto-core
  */
 class Factory {
     modelManager: BaseModelManager;
@@ -72,18 +71,14 @@ class Factory {
      * @param {String} ns - the namespace of the Resource
      * @param {String} type - the type of the Resource
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - an optional set of options
-     * @param {boolean} [options.disableValidation] - pass true if you want the factory to
-     * return a {@link Resource} instead of a {@link ValidatedResource}. Defaults to false.
-     * @param {String} [options.generate] - Pass one of: <dl>
-     * <dt>sample</dt><dd>return a resource instance with generated sample data.</dd>
-     * <dt>empty</dt><dd>return a resource instance with empty property values.</dd></dl>
-     * @param {boolean} [options.includeOptionalFields] - if <code>options.generate</code>
-     * is specified, whether optional fields should be generated.
+     * @param {GenerateOptions} [options] - Optional resource generation options.
+     * @param {boolean} [options.disableValidation] - Skip validation of the created instance.
+     * @param {string} [options.generate] - Generation mode: sample for realistic values or empty for empty values.
+     * @param {boolean} [options.includeOptionalFields] - Also generate values for optional fields.
      * @return {Resource} the new instance
      * @throws {TypeNotFoundException} if the type is not registered with the ModelManager
      */
-    newResource(ns, type, id?, options?) {
+    newResource(ns, type, id?, options?: GenerateOptions) {
         const method = 'newResource';
         options = options || {};
 
@@ -161,18 +156,14 @@ class Factory {
      * @param {String} ns - the namespace of the Concept
      * @param {String} type - the type of the Concept
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - an optional set of options
-     * @param {boolean} [options.disableValidation] - pass true if you want the factory to
-     * return a {@link Concept} instead of a {@link ValidatedConcept}. Defaults to false.
-     * @param {String} [options.generate] - Pass one of: <dl>
-     * <dt>sample</dt><dd>return a resource instance with generated sample data.</dd>
-     * <dt>empty</dt><dd>return a resource instance with empty property values.</dd></dl>
-     * @param {boolean} [options.includeOptionalFields] - if <code>options.generate</code>
-     * is specified, whether optional fields should be generated.
+     * @param {GenerateOptions} [options] - Optional concept generation options.
+     * @param {boolean} [options.disableValidation] - Skip validation of the created instance.
+     * @param {string} [options.generate] - Generation mode: sample for realistic values or empty for empty values.
+     * @param {boolean} [options.includeOptionalFields] - Also generate values for optional fields.
      * @return {Resource} the new instance
      * @throws {TypeNotFoundException} if the type is not registered with the ModelManager
      */
-    newConcept(ns, type, id?, options?) {
+    newConcept(ns, type, id?, options?: GenerateOptions) {
         return this.newResource(ns, type, id, options);
     }
 
@@ -204,15 +195,13 @@ class Factory {
      * @param {String} ns - the namespace of the transaction.
      * @param {String} type - the type of the transaction.
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - an optional set of options
-     * @param {String} [options.generate] - Pass one of: <dl>
-     * <dt>sample</dt><dd>return a resource instance with generated sample data.</dd>
-     * <dt>empty</dt><dd>return a resource instance with empty property values.</dd></dl>
-     * @param {boolean} [options.includeOptionalFields] - if <code>options.generate</code>
-     * is specified, whether optional fields should be generated.
+     * @param {GenerateOptions} [options] - Optional transaction or event generation options.
+     * @param {boolean} [options.disableValidation] - Skip validation of the created instance.
+     * @param {string} [options.generate] - Generation mode: sample for realistic values or empty for empty values.
+     * @param {boolean} [options.includeOptionalFields] - Also generate values for optional fields.
      * @return {Resource} A resource for the new transaction.
      */
-    newTransaction(ns, type, id?, options?) {
+    newTransaction(ns, type, id?, options?: GenerateOptions) {
         if (!ns) {
             throw new Error('ns not specified');
         } else if (!type) {
@@ -234,15 +223,13 @@ class Factory {
      * @param {String} ns - the namespace of the event.
      * @param {String} type - the type of the event.
      * @param {String} [id] - an optional string identifier
-     * @param {Object} [options] - an optional set of options
-     * @param {String} [options.generate] - Pass one of: <dl>
-     * <dt>sample</dt><dd>return a resource instance with generated sample data.</dd>
-     * <dt>empty</dt><dd>return a resource instance with empty property values.</dd></dl>
-     * @param {boolean} [options.includeOptionalFields] - if <code>options.generate</code>
-     * is specified, whether optional fields should be generated.
+     * @param {GenerateOptions} [options] - Optional transaction or event generation options.
+     * @param {boolean} [options.disableValidation] - Skip validation of the created instance.
+     * @param {string} [options.generate] - Generation mode: sample for realistic values or empty for empty values.
+     * @param {boolean} [options.includeOptionalFields] - Also generate values for optional fields.
      * @return {Resource} A resource for the new event.
      */
-    newEvent(ns, type, id?, options?) {
+    newEvent(ns, type, id?, options?: GenerateOptions) {
         if (!ns) {
             throw new Error('ns not specified');
         } else if (!type) {

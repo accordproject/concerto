@@ -104,3 +104,13 @@ export {
     DateTimeUtil, 
     MetaModel 
 };
+
+export type {
+    SerializerOptions,
+    GenerateOptions,
+    DecorateModelsOptions,
+    ExtractDecoratorsOptions,
+    WriteModelsToFileSystemOptions,
+    GetModelsOptions,
+    FilterOptions
+} from './types';
