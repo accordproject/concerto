@@ -58,12 +58,9 @@ class IllegalModelException extends BaseFileException {
         // First character to be uppercase
         messageSuffix = messageSuffix.charAt(0).toUpperCase() + messageSuffix.slice(1);
 
-        const errorMessage = message instanceof Error ? message.message : message;
-        const fileLocationString = fileLocation
-            ? 'line ' + fileLocation.start.line + ' column ' + fileLocation.start.column +
-                ', to line ' + fileLocation.end.line + ' column ' + fileLocation.end.column
-            : null;
-        super(errorMessage, fileLocationString, errorMessage + ' ' + messageSuffix, fileName, component || '@accordproject/concerto-core');
+        // Pass message and fileLocation through unchanged to preserve runtime behaviour
+        // (e.g. getFileLocation() returning the location object); BaseFileException types them as string | null.
+        super(message as unknown as string, fileLocation as unknown as string | null, `${message} ${messageSuffix}`, fileName, component || '@accordproject/concerto-core');
     }
 }
 
