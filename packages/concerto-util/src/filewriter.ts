@@ -103,6 +103,9 @@ class FileWriter extends Writer {
 
         const relativePath = path.relative(this.outputDirectory, filePath);
         if (relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+            this.fileName = null;
+            this.relativeDir = null;
+            this.clearBuffer();
             throw new Error(`File path resolves outside output directory: ${filePath}`);
         }
 
