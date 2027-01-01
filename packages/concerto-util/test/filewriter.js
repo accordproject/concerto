@@ -22,6 +22,7 @@ const sinon = require('sinon');
 
 const fs = require('fs');
 const path = require('path');
+const tmp = require('tmp-promise');
 
 const { Writer } = require('../src/writer');
 const { FileWriter } = require('../src/filewriter');
@@ -135,6 +136,7 @@ describe('FileWriter', function () {
             let pathResolveStub = sandbox.stub(path, 'resolve');
             pathResolveStub.returns('resolvedpath');
 
+            sandbox.stub(path, 'relative').returns('filename');
             let pathdirnameStub = sandbox.stub(path, 'dirname');
             pathdirnameStub.returns();
 
@@ -173,6 +175,7 @@ describe('FileWriter', function () {
             let pathResolveStub = sandbox.stub(path, 'resolve');
             pathResolveStub.returns('resolvedpath');
 
+            sandbox.stub(path, 'relative').returns('filename');
             let pathdirnameStub = sandbox.stub(path, 'dirname');
             pathdirnameStub.returns();
 
@@ -208,6 +211,49 @@ describe('FileWriter', function () {
             sinon.assert.calledOnce(superClearBuffer);
 
 
+        });
+
+        it('should clear buffered content after rejecting paths outside the output directory', async function () {
+            const dir = await tmp.dir({ unsafeCleanup: true });
+            try {
+                const fileWriter = new FileWriter(dir.path);
+                fileWriter.openRelativeFile('..', 'outside.txt');
+                fileWriter.writeLine(0, 'rejected content');
+
+                (() => fileWriter.closeFile()).should.throw(/outside output directory/);
+
+                fileWriter.openFile('inside.txt');
+                fileWriter.writeLine(0, 'allowed content');
+                fileWriter.closeFile();
+
+                fs.readFileSync(path.join(dir.path, 'inside.txt'), 'utf8').should.equal('allowed content\n');
+            } finally {
+                await dir.cleanup();
+            }
+        });
+
+        it('should reject absolute paths outside the output directory', function () {
+            sandbox.stub(fs, 'mkdirSync');
+            const writeStub = sandbox.stub(fs, 'writeFileSync');
+            const fileWriter = new FileWriter('outputDir');
+            fileWriter.openFile(path.resolve('outside.txt'));
+
+            (() => fileWriter.closeFile()).should.throw(/outside output directory/);
+            sinon.assert.notCalled(writeStub);
+        });
+
+        it('should write relative files inside the output directory', async function () {
+            const dir = await tmp.dir({ unsafeCleanup: true });
+            try {
+                const fileWriter = new FileWriter(dir.path);
+                fileWriter.openRelativeFile('sub', 'a.txt');
+                fileWriter.writeLine(0, 'allowed content');
+                fileWriter.closeFile();
+
+                fs.readFileSync(path.join(dir.path, 'sub', 'a.txt'), 'utf8').should.equal('allowed content\n');
+            } finally {
+                await dir.cleanup();
+            }
         });
     });
 });
