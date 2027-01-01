@@ -21,8 +21,10 @@ function hasDefaultValue(property: Property): boolean {
     if (!(property instanceof Field)) {
         return false;
     }
-    const field = property.isTypeScalar() && !property.isArray() ? property.getScalarField() : property;
-    return field.getDefaultValue() !== null;
+    if (property.getDefaultValue() !== null) {
+        return true;
+    }
+    return property.isTypeScalar() && !property.isArray() && property.getScalarField().getDefaultValue() !== null;
 }
 
 const propertyAdded: ComparerFactory = (context) => ({

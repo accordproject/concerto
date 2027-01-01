@@ -143,6 +143,7 @@ test.each([
     ['a String scalar with a default', 'o Status added', 'optional-property-added', CompareResult.PATCH],
     ['an Integer scalar with a default of 0', 'o Count added', 'optional-property-added', CompareResult.PATCH],
     ['a Boolean scalar with a default of false', 'o Flag added', 'optional-property-added', CompareResult.PATCH],
+    ['a scalar without a default, with a default on the field', 'o Name added default="alice"', 'optional-property-added', CompareResult.PATCH],
     ['a scalar without a default', 'o Name added', 'required-property-added', CompareResult.MAJOR],
     ['an array of a scalar with a default', 'o Status[] added', 'required-property-added', CompareResult.MAJOR],
 ])('should detect a field being added whose type is %s', (_, field, key, result) => {
