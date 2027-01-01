@@ -12,10 +12,20 @@
  * limitations under the License.
  */
 
-import { EnumValueDeclaration, Field, ModelUtil } from '@accordproject/concerto-core';
+import { EnumValueDeclaration, Field, ModelUtil, Property } from '@accordproject/concerto-core';
 import * as semver from 'semver';
 import { getDeclarationType, getPropertyType, getValidatorType } from '../compare-utils';
 import { ComparerFactory } from '../comparer';
+
+function hasDefaultValue(property: Property): boolean {
+    if (!(property instanceof Field)) {
+        return false;
+    }
+    if (property.getDefaultValue() !== null) {
+        return true;
+    }
+    return property.isTypeScalar() && !property.isArray() && property.getScalarField().getDefaultValue() !== null;
+}
 
 const propertyAdded: ComparerFactory = (context) => ({
     compareProperty: (a, b) => {
@@ -32,7 +42,7 @@ const propertyAdded: ComparerFactory = (context) => ({
             return;
         }
         const isOptional = b.isOptional();
-        const hasDefault = b instanceof Field ? b.getDefaultValue() !== null : false;
+        const hasDefault = hasDefaultValue(b);
         const required = !isOptional && !hasDefault;
         const type = getPropertyType(b);
         if (required) {
@@ -68,7 +78,7 @@ const propertyRemoved: ComparerFactory = (context) => ({
             return;
         }
         const isOptional = a.isOptional();
-        const hasDefault = a instanceof Field ? a.getDefaultValue() !== null : false;
+        const hasDefault = hasDefaultValue(a);
         const required = !isOptional && !hasDefault;
         const type = getPropertyType(a);
         if (required) {
