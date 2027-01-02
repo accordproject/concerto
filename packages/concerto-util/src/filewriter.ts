@@ -47,6 +47,7 @@ class FileWriter extends Writer {
     openFile(fileName: string): void {
         this.fileName = fileName;
         this.relativeDir = null;
+        this.clearBuffer();
     }
 
     /**

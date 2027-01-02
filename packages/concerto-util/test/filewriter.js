@@ -61,6 +61,27 @@ describe('FileWriter', function () {
             fileWriter.fileName.should.equal('filename');
             should.not.exist(fileWriter.relativeDir);
         });
+
+        it('clears buffer, beforeBuffer, and line count from a previously opened file', function () {
+            sandbox.stub(fs, 'mkdirSync').returns();
+            const writeFileSyncStub = sandbox.stub(fs, 'writeFileSync').returns();
+
+            const fileWriter = new FileWriter('dir');
+            fileWriter.openFile('a.txt');
+            fileWriter.writeBeforeLine(0, 'header-from-a');
+            fileWriter.writeLine(0, 'secret-from-a');
+
+            fileWriter.openFile('b.txt');
+            fileWriter.getBuffer().should.equal('');
+            fileWriter.getLineCount().should.equal(0);
+
+            fileWriter.writeLine(0, 'content-of-b');
+            fileWriter.getLineCount().should.equal(1);
+            fileWriter.closeFile();
+
+            sinon.assert.calledOnce(writeFileSyncStub);
+            sinon.assert.calledWith(writeFileSyncStub, path.resolve('dir', 'b.txt'), 'content-of-b\n');
+        });
     });
 
     describe('#openRelativeFile', function () {
