@@ -122,13 +122,16 @@ class InstanceGenerator {
      * @private
      */
     getSizedArray(property, valueSupplier, parameters) {
-        const array = parameters.valueGenerator.getArray(valueSupplier);
         const sizeValidator = property.getSizeValidator?.();
         if (!sizeValidator) {
-            return array;
+            return parameters.valueGenerator.getArray(valueSupplier);
         }
         const minSize = sizeValidator.getMinSize() ?? 0;
         const maxSize = sizeValidator.getMaxSize() ?? Infinity;
+        if (maxSize === 0) {
+            return [];
+        }
+        const array = parameters.valueGenerator.getArray(valueSupplier);
         while (array.length < minSize) {
             array.push(valueSupplier());
         }

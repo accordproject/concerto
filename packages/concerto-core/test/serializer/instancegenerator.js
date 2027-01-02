@@ -181,6 +181,18 @@ describe('InstanceGenerator', () => {
                     generate('o String[] values size=[0,0]', mode).should.be.empty;
                 });
 
+                it('should stay within a maximum size', () => {
+                    generate('o String[] values size=[,2]', mode).should.have.length.at.most(2);
+                });
+
+                it('should stay within a size range', () => {
+                    generate('o String[] values size=[2,4]', mode).should.have.length.within(2, 4);
+                });
+
+                it('should generate no relationships for a maximum size of zero', () => {
+                    generate('--> Item[] values size=[0,0]', mode).should.be.empty;
+                });
+
                 it('should size an array of concepts', () => {
                     const values = generate('o Child[] values size=[2,]', mode);
                     values.should.have.lengthOf(2);
