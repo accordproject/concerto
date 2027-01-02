@@ -231,83 +231,89 @@ class ResourceValidator {
             ResourceValidator.reportNotResouceViolation(parameters.rootResourceIdentifier, classDeclaration, obj );
         }
 
-        if(obj instanceof Identifiable) {
-            parameters.rootResourceIdentifier = obj.getFullyQualifiedIdentifier();
-        }
+        const previousCurrentIdentifier = parameters.currentIdentifier;
 
-        const toBeAssignedClassDeclaration = parameters.modelManager.getType(obj.getFullyQualifiedType());
-        const toBeAssignedClassDecName = toBeAssignedClassDeclaration.getFullyQualifiedName();
-        const identifierFieldName = toBeAssignedClassDeclaration.getIdentifierFieldName();
+        try {
+            if(obj instanceof Identifiable) {
+                parameters.rootResourceIdentifier = obj.getFullyQualifiedIdentifier();
+            }
 
-        // is the type we are assigning to abstract?
-        // the only way this can happen is if the type is non-abstract
-        // and then gets redeclared as abstract
-        if(toBeAssignedClassDeclaration.isAbstract()) {
-            ResourceValidator.reportAbstractClass(toBeAssignedClassDeclaration);
-        }
+            const toBeAssignedClassDeclaration = parameters.modelManager.getType(obj.getFullyQualifiedType());
+            const toBeAssignedClassDecName = toBeAssignedClassDeclaration.getFullyQualifiedName();
+            const identifierFieldName = toBeAssignedClassDeclaration.getIdentifierFieldName();
 
-        // are there extra fields in the object?
-        let props = Object.getOwnPropertyNames(obj);
-        for (let n = 0; n < props.length; n++) {
-            let propName = props[n];
-            if(!ModelUtil.isSystemProperty(propName)) {
-                const field = toBeAssignedClassDeclaration.getProperty(propName);
-                if (!field) {
-                    if(classDeclaration.isIdentified() &&
+            // is the type we are assigning to abstract?
+            // the only way this can happen is if the type is non-abstract
+            // and then gets redeclared as abstract
+            if(toBeAssignedClassDeclaration.isAbstract()) {
+                ResourceValidator.reportAbstractClass(toBeAssignedClassDeclaration);
+            }
+
+            // are there extra fields in the object?
+            let props = Object.getOwnPropertyNames(obj);
+            for (let n = 0; n < props.length; n++) {
+                let propName = props[n];
+                if(!ModelUtil.isSystemProperty(propName)) {
+                    const field = toBeAssignedClassDeclaration.getProperty(propName);
+                    if (!field) {
+                        if(toBeAssignedClassDeclaration.isIdentified() &&
+                            // Allow shadowing of the $identifier field to normalize lookup of the identifying field.
+                            propName !== '$identifier'
+                        ){
+                            ResourceValidator.reportUndeclaredField(obj.getIdentifier(), propName, toBeAssignedClassDecName);
+                        }
+                        else {
+                            ResourceValidator.reportUndeclaredField(parameters.currentIdentifier, propName, toBeAssignedClassDecName);
+                        }
+                    }
+                }
+            }
+
+            if(toBeAssignedClassDeclaration.isIdentified()) {
+                const id = obj.getIdentifier();
+
+                // prevent empty identifiers
+                if(!id || id.trim().length === 0) {
+                    ResourceValidator.reportEmptyIdentifier(parameters.rootResourceIdentifier);
+                }
+
+                // Enforce that shadowed $identifier fields have the same value as the explicit identifying field.
+                // The value of the explicit identified field takes precedence.
+                if (identifierFieldName !== '$identifier'){
+                    obj.$identifier = id;
+                }
+
+                parameters.currentIdentifier = obj.getFullyQualifiedIdentifier();
+            }
+
+            // now validate each property
+            const properties = toBeAssignedClassDeclaration.getProperties();
+            for(let n=0; n < properties.length; n++) {
+                const property = properties[n];
+                const value = obj[property.getName()];
+                if(!Util.isNull(value)) {
+                    parameters.stack.push(value);
+                    property.accept(this,parameters);
+                }
+                else {
+                    if(!property.isOptional()) {
                         // Allow shadowing of the $identifier field to normalize lookup of the identifying field.
-                        propName !== '$identifier'
-                    ){
-                        ResourceValidator.reportUndeclaredField(obj.getIdentifier(), propName, toBeAssignedClassDecName);
-                    }
-                    else {
-                        ResourceValidator.reportUndeclaredField(parameters.currentIdentifier, propName, toBeAssignedClassDecName);
+                        if (property.getName() === '$identifier' && identifierFieldName !== '$identifier'
+                        ) {
+                            continue;
+                        }
+                        // Allow implicit optionality by declaring a default value, without using the optional keyword.
+                        if (!Util.isNull(property?.defaultValue)){
+                            continue;
+                        }
+                        ResourceValidator.reportMissingRequiredProperty( parameters.rootResourceIdentifier, property);
                     }
                 }
             }
+            return null;
+        } finally {
+            parameters.currentIdentifier = previousCurrentIdentifier;
         }
-
-        if(classDeclaration.isIdentified()) {
-            const id = obj.getIdentifier();
-
-            // prevent empty identifiers
-            if(!id || id.trim().length === 0) {
-                ResourceValidator.reportEmptyIdentifier(parameters.rootResourceIdentifier);
-            }
-
-            // Enforce that shadowed $identifier fields have the same value as the explicit identifying field.
-            // The value of the explicit identified field takes precedence.
-            if (identifierFieldName !== '$identifier'){
-                obj.$identifier = id;
-            }
-
-            parameters.currentIdentifier = obj.getFullyQualifiedIdentifier();
-        }
-
-        // now validate each property
-        const properties = toBeAssignedClassDeclaration.getProperties();
-        for(let n=0; n < properties.length; n++) {
-            const property = properties[n];
-            const value = obj[property.getName()];
-            if(!Util.isNull(value)) {
-                parameters.stack.push(value);
-                property.accept(this,parameters);
-            }
-            else {
-                if(!property.isOptional()) {
-                    // Allow shadowing of the $identifier field to normalize lookup of the identifying field.
-                    if (property.getName() === '$identifier' && identifierFieldName !== '$identifier'
-                    ) {
-                        continue;
-                    }
-                    // Allow implicit optionality by declaring a default value, without using the optional keyword.
-                    if (!Util.isNull(property?.defaultValue)){
-                        continue;
-                    }
-                    ResourceValidator.reportMissingRequiredProperty( parameters.rootResourceIdentifier, property);
-                }
-            }
-        }
-        return null;
     }
 
     /**

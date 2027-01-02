@@ -756,4 +756,80 @@ describe('ResourceValidator', function () {
                 .should.throw(Error, /Unrecognised/);
         });
     });
+
+    describe('polymorphic identified subclass validation', () => {
+        const polyCto = `namespace org.acme.poly@1.0.0
+        concept Base {
+            o String label optional
+        }
+        concept ExplicitSub identified by subId extends Base {
+            o String subId
+        }
+        concept SystemSub identified extends Base {
+        }
+        map BaseMap {
+            o String
+            o Base
+        }
+        asset Holder identified by holderId {
+            o String holderId
+            o Base item optional
+            o BaseMap items optional
+            o String code regex=/^[A-Z]+$/ optional
+        }`;
+
+        beforeEach(() => {
+            modelManager.addCTOModel(polyCto, 'poly.cto');
+        });
+
+        it('should reject an empty identifier on an explicitly identified subclass in a Base-typed Map', () => {
+            const sub = factory.newConcept('org.acme.poly@1.0.0', 'ExplicitSub', 'sub-1');
+            sub.setIdentifier('');
+            const holder = factory.newResource('org.acme.poly@1.0.0', 'Holder', 'holder-1');
+            holder.items = new Map([['k1', sub]]);
+
+            (() => holder.validate()).should.throw(ValidationException, /has an empty identifier/);
+        });
+
+        it('should reject a whitespace-only identifier on a system-identified subclass in a Base-typed Map', () => {
+            const sub = factory.newConcept('org.acme.poly@1.0.0', 'SystemSub', 'sub-2');
+            sub.setIdentifier('   ');
+            const holder = factory.newResource('org.acme.poly@1.0.0', 'Holder', 'holder-1');
+            holder.items = new Map([['k1', sub]]);
+
+            (() => holder.validate()).should.throw(ValidationException, /has an empty identifier/);
+        });
+
+        it('should normalize $identifier on an identified subclass in a Base-typed Map and restore parent identifier context', () => {
+            const sub = factory.newConcept('org.acme.poly@1.0.0', 'ExplicitSub', 'sub-1');
+            sub.$identifier = '';
+            const holder = factory.newResource('org.acme.poly@1.0.0', 'Holder', 'holder-1');
+            holder.items = new Map([['k1', sub]]);
+            holder.code = '123';
+
+            (() => holder.validate()).should.throw(ValidationException, /org\.acme\.poly@1\.0\.0\.Holder#holder-1/);
+            sub.$identifier.should.equal('sub-1');
+        });
+
+        it('should report undeclared field using the subclass identifier in a Base-typed Map', () => {
+            const sub = factory.newConcept('org.acme.poly@1.0.0', 'ExplicitSub', 'sub-1');
+            sub.extraField = 'bad';
+            const holder = factory.newResource('org.acme.poly@1.0.0', 'Holder', 'holder-1');
+            holder.items = new Map([['k1', sub]]);
+
+            (() => holder.validate()).should.throw(ValidationException, /Instance "sub-1" has a property named "extraField"/);
+        });
+
+        it('should validate valid explicitly and system-identified subclasses in a Base-typed Map', () => {
+            const explicitSub = factory.newConcept('org.acme.poly@1.0.0', 'ExplicitSub', 'sub-1');
+            explicitSub.label = 'explicit';
+            const systemSub = factory.newConcept('org.acme.poly@1.0.0', 'SystemSub', 'sub-2');
+            systemSub.label = 'system';
+            const holder = factory.newResource('org.acme.poly@1.0.0', 'Holder', 'holder-1');
+            holder.items = new Map([['k1', explicitSub], ['k2', systemSub]]);
+            holder.code = 'ABC';
+
+            (() => holder.validate()).should.not.throw();
+        });
+    });
 });
